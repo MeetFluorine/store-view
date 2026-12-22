@@ -1,41 +1,327 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dedicated Store Arrangement – December 2026</title><style>
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dedicated Store Arrangement</title>
+<style>
 *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f0f4f8;color:#122}
-header{background:#0d2b45;color:#fff;padding:56px 24px 44px;text-align:center}
-header h1{margin:0;font-size:40px}header p{color:#bcd;margin:10px 0 0}header .my{margin-top:22px;color:#e8b44a;font-weight:bold;letter-spacing:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
-h2{color:#0d2b45;margin:8px 0 4px}.sub{color:#5a6978;margin:0 0 14px}hr{border:0;border-top:2px solid #0d2b45;opacity:.25;margin:0 0 22px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px;margin-bottom:40px}
-.card{background:#fff;border-radius:16px;overflow:hidden;text-decoration:none;color:#122;box-shadow:0 2px 10px rgba(13,43,69,.08)}
-.card img{width:100%;height:230px;object-fit:cover;display:block}
-.cardtxt{display:flex;gap:14px;align-items:center;padding:16px 20px}.num{font-size:26px;font-weight:bold;color:#aab9c8}
+header{background:#0d2b45;color:#fff;padding:44px 24px 34px;text-align:center;position:relative}
+header h1{margin:0;font-size:38px}header p{color:#bcd;margin:10px 0 0}
+header .my{margin-top:18px;color:#e8b44a;font-weight:bold;letter-spacing:2px;text-transform:uppercase}
+.topbar{position:absolute;top:14px;right:16px;display:flex;gap:8px}
+.btn{border:1px solid #0d2b45;background:#0d2b45;color:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block}
+.btn.ghost{background:#fff;color:#0d2b45}.btn.gold{background:#e8b44a;border-color:#e8b44a;color:#0d2b45;font-weight:bold}
+.btn:disabled{opacity:.5;cursor:default}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 60px}
+h2{color:#0d2b45;margin:8px 0 4px}.sub{color:#5a6978;margin:0 0 14px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.controls input[type=search],.controls select{padding:10px 14px;border:1px solid #c4d0dc;border-radius:999px;font-size:15px;background:#fff}
+.controls input[type=search]{flex:1;min-width:200px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.chip{border:1px solid #0d2b45;background:#fff;color:#0d2b45;border-radius:999px;padding:7px 16px;cursor:pointer;font-size:14px}
+.chip.active{background:#0d2b45;color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
+.card{background:#fff;border-radius:16px;overflow:hidden;text-decoration:none;color:#122;box-shadow:0 2px 10px rgba(13,43,69,.08);position:relative}
+.card img{width:100%;height:230px;object-fit:cover;display:block;background:#dbe4ec}
+.cardtxt{display:flex;gap:14px;align-items:center;padding:16px 20px}
 .cardtxt b{font-size:21px;color:#0d2b45;display:block}.cardtxt small{color:#5a6978;font-size:14px}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 36px;position:sticky;top:0;background:#f0f4f8;padding:12px 0;z-index:5}
-.tab{border:1px solid #0d2b45;background:#fff;color:#0d2b45;border-radius:999px;padding:7px 16px;cursor:pointer;font-size:14px}
-.tab.active{background:#0d2b45;color:#fff}
-section{margin-bottom:64px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px}
-figure{margin:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(13,43,69,.08)}
-figure img{width:100%;height:300px;object-fit:cover;display:block;cursor:zoom-in}
+.badge{position:absolute;top:12px;left:12px;background:#e8b44a;color:#0d2b45;font-weight:bold;font-size:12px;padding:4px 10px;border-radius:999px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:22px}
+figure{margin:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(13,43,69,.08);position:relative}
+figure img{width:100%;height:300px;object-fit:cover;display:block;cursor:zoom-in;background:#dbe4ec}
 figcaption{padding:12px 16px;font-size:13px;font-weight:bold;color:#0d2b45;letter-spacing:.4px}
-.foot{color:#8a97a5;font-size:12px;letter-spacing:1.5px;margin-top:18px}
+.del{position:absolute;top:10px;right:10px;background:rgba(13,43,69,.85);color:#fff;border:0;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:12px}
+.empty{background:#fff;border-radius:16px;padding:48px 24px;text-align:center;color:#5a6978}
+.panel{background:#fff;border-radius:16px;padding:26px;max-width:720px;margin:0 auto;box-shadow:0 2px 10px rgba(13,43,69,.08)}
+.panel label{display:block;font-weight:bold;color:#0d2b45;margin:16px 0 6px;font-size:14px}
+.panel input[type=text],.panel input[type=email],.panel input[type=password],.panel input[type=month],.panel select{width:100%;padding:11px 14px;border:1px solid #c4d0dc;border-radius:10px;font-size:15px;background:#fff}
+.drop{border:2px dashed #9db4c8;border-radius:14px;padding:30px;text-align:center;color:#5a6978;cursor:pointer;margin-top:6px}
+.drop.over{border-color:#e8b44a;background:#fdf6e3}
+.previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:16px}
+.prev{background:#f7fafc;border-radius:10px;overflow:hidden}
+.prev img{width:100%;height:110px;object-fit:cover;display:block}
+.prev input{width:100%;border:0;border-top:1px solid #e1e9f0;padding:8px;font-size:13px}
+.msg{margin-top:16px;padding:12px 16px;border-radius:10px;display:none}
+.msg.ok{background:#e6f5e9;color:#17652c;display:block}.msg.err{background:#fdecec;color:#8c1d1d;display:block}
+progress{width:100%;height:14px;margin-top:14px;display:none}
+.foot{color:#8a97a5;font-size:12px;letter-spacing:1.5px;margin-top:36px;text-align:center}
 #lb{position:fixed;inset:0;background:rgba(5,15,25,.94);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:9}
 #lb img{max-width:94vw;max-height:82vh;border-radius:8px}#lbc{color:#fff;margin-top:14px;font-size:15px;text-align:center;padding:0 16px}
-#lb button{position:absolute;top:18px;right:22px;background:none;border:0;color:#fff;font-size:34px;cursor:pointer}
-@media print{.tabs{display:none}section{page-break-before:always}}
+#lb .x{position:absolute;top:18px;right:22px;background:none;border:0;color:#fff;font-size:34px;cursor:pointer}
+#lb .nav{position:absolute;top:50%;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:28px;width:48px;height:48px;border-radius:50%;cursor:pointer}
+@media(max-width:640px){header h1{font-size:28px}.cards,.grid{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>Dedicated Store Arrangement</h1><p>Store overview and inventory storage arrangement</p><div class="my">DECEMBER 2026</div></header>
-<div class="wrap"><h2>Stores covered</h2><p class="sub">Select a store to view its arrangement photographs.</p>
-<div class="cards"><a class="card" href="#IXR_DS_Ranchi"><img src="img/IXR_DS_Ranchi/01.jpg" alt="Ranchi"><div class="cardtxt"><span class="num">01</span><div><b>Ranchi</b><small>IXR_DS_Ranchi</small></div></div></a><a class="card" href="#BTE_DS_Bharatpur"><img src="img/BTE_DS_Bharatpur/01.jpg" alt="Bharatpur"><div class="cardtxt"><span class="num">02</span><div><b>Bharatpur</b><small>BTE_DS_Bharatpur</small></div></div></a><a class="card" href="#Jai_DS_KarniVihar"><img src="img/Jai_DS_KarniVihar/01.jpg" alt="Karni Vihar"><div class="cardtxt"><span class="num">03</span><div><b>Karni Vihar</b><small>Jai_DS_KarniVihar</small></div></div></a><a class="card" href="#Jai_DS_Muralipura"><img src="img/Jai_DS_Muralipura/01.jpg" alt="Muralipura"><div class="cardtxt"><span class="num">04</span><div><b>Muralipura</b><small>Jai_DS_Muralipura</small></div></div></a><a class="card" href="#Jai_DS_ShastriNagar"><img src="img/Jai_DS_ShastriNagar/01.jpg" alt="Shastri Nagar"><div class="cardtxt"><span class="num">05</span><div><b>Shastri Nagar</b><small>Jai_DS_ShastriNagar</small></div></div></a><a class="card" href="#JDP_DS_MahaveerNagar"><img src="img/JDP_DS_MahaveerNagar/01.jpg" alt="Jodhpur"><div class="cardtxt"><span class="num">06</span><div><b>Jodhpur</b><small>JDP_DS_MahaveerNagar</small></div></div></a><a class="card" href="#KOT_DS_Kota"><img src="img/KOT_DS_Kota/01.jpg" alt="Kota"><div class="cardtxt"><span class="num">07</span><div><b>Kota</b><small>KOT_DS_Kota</small></div></div></a><a class="card" href="#PTRD_DS_Bhiwadi"><img src="img/PTRD_DS_Bhiwadi/01.jpg" alt="Bhiwadi"><div class="cardtxt"><span class="num">08</span><div><b>Bhiwadi</b><small>PTRD_DS_Bhiwadi</small></div></div></a><a class="card" href="#JHS_DS_Jhansi"><img src="img/JHS_DS_Jhansi/01.jpg" alt="Jhansi"><div class="cardtxt"><span class="num">09</span><div><b>Jhansi</b><small>JHS_DS_Jhansi</small></div></div></a></div>
-<div class="tabs"><button class="tab active" data-f="all">All Stores</button><button class="tab" data-f="IXR_DS_Ranchi">Ranchi</button><button class="tab" data-f="BTE_DS_Bharatpur">Bharatpur</button><button class="tab" data-f="Jai_DS_KarniVihar">Karni Vihar</button><button class="tab" data-f="Jai_DS_Muralipura">Muralipura</button><button class="tab" data-f="Jai_DS_ShastriNagar">Shastri Nagar</button><button class="tab" data-f="JDP_DS_MahaveerNagar">Jodhpur</button><button class="tab" data-f="KOT_DS_Kota">Kota</button><button class="tab" data-f="PTRD_DS_Bhiwadi">Bhiwadi</button><button class="tab" data-f="JHS_DS_Jhansi">Jhansi</button></div>
-<section id="IXR_DS_Ranchi" data-store="IXR_DS_Ranchi"><h2>IXR_DS_Ranchi – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/IXR_DS_Ranchi/01.jpg" alt="Stock Area – Pallet Storage" onclick="openLB(this)" data-cap="01 · Stock Area – Pallet Storage" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>01 · STOCK AREA – PALLET STORAGE</figcaption></figure><figure><img loading="lazy" src="img/IXR_DS_Ranchi/02.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="02 · Rack Storage – Inventory Arrangement" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>02 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/IXR_DS_Ranchi/03.jpg" alt="Work Desk & Notice Board" onclick="openLB(this)" data-cap="03 · Work Desk & Notice Board" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>03 · WORK DESK & NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/IXR_DS_Ranchi/04.jpg" alt="Stock Area – Pallet Storage" onclick="openLB(this)" data-cap="04 · Stock Area – Pallet Storage" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>04 · STOCK AREA – PALLET STORAGE</figcaption></figure><figure><img loading="lazy" src="img/IXR_DS_Ranchi/05.jpg" alt="Rack Storage – Store Overview" onclick="openLB(this)" data-cap="05 · Rack Storage – Store Overview" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>05 · RACK STORAGE – STORE OVERVIEW</figcaption></figure><figure><img loading="lazy" src="img/IXR_DS_Ranchi/06.jpg" alt="Work Desk & Notice Board" onclick="openLB(this)" data-cap="06 · Work Desk & Notice Board" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>06 · WORK DESK & NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/IXR_DS_Ranchi/07.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="07 · Store Identification Board" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>07 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/IXR_DS_Ranchi/08.jpg" alt="Notice Board – Shadowfax" onclick="openLB(this)" data-cap="08 · Notice Board – Shadowfax" data-store="IXR_DS_Ranchi – Ranchi"><figcaption>08 · NOTICE BOARD – SHADOWFAX</figcaption></figure></div><p class="foot">IXR_DS_Ranchi | DEDICATED STORE PHOTOS</p></section><section id="BTE_DS_Bharatpur" data-store="BTE_DS_Bharatpur"><h2>BTE_DS_Bharatpur – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/01.jpg" alt="Store Overview – Racks & Work Desk" onclick="openLB(this)" data-cap="01 · Store Overview – Racks & Work Desk" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>01 · STORE OVERVIEW – RACKS & WORK DESK</figcaption></figure><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/02.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="02 · Store Identification Board" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>02 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/03.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="03 · Stock Register" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>03 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/04.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="04 · Stock Register" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>04 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/05.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="05 · Rack Storage – Inventory Arrangement" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>05 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/06.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="06 · Rack Storage – Inventory Arrangement" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>06 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/07.jpg" alt="Fire Extinguisher" onclick="openLB(this)" data-cap="07 · Fire Extinguisher" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>07 · FIRE EXTINGUISHER</figcaption></figure><figure><img loading="lazy" src="img/BTE_DS_Bharatpur/08.jpg" alt="Store Overview – Racks & Work Desk" onclick="openLB(this)" data-cap="08 · Store Overview – Racks & Work Desk" data-store="BTE_DS_Bharatpur – Bharatpur"><figcaption>08 · STORE OVERVIEW – RACKS & WORK DESK</figcaption></figure></div><p class="foot">BTE_DS_Bharatpur | DEDICATED STORE PHOTOS</p></section><section id="Jai_DS_KarniVihar" data-store="Jai_DS_KarniVihar"><h2>Jai_DS_KarniVihar – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/01.jpg" alt="Cable Stock Storage" onclick="openLB(this)" data-cap="01 · Cable Stock Storage" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>01 · CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/02.jpg" alt="Fire Extinguisher" onclick="openLB(this)" data-cap="02 · Fire Extinguisher" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>02 · FIRE EXTINGUISHER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/03.jpg" alt="Store Overview – Stock Area" onclick="openLB(this)" data-cap="03 · Store Overview – Stock Area" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>03 · STORE OVERVIEW – STOCK AREA</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/04.jpg" alt="Outward Register" onclick="openLB(this)" data-cap="04 · Outward Register" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>04 · OUTWARD REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/05.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="05 · Stock Register" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>05 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/06.jpg" alt="Visitors Register" onclick="openLB(this)" data-cap="06 · Visitors Register" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>06 · VISITORS REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/07.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="07 · Stock Register" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>07 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/08.jpg" alt="Fire Extinguisher" onclick="openLB(this)" data-cap="08 · Fire Extinguisher" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>08 · FIRE EXTINGUISHER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/09.jpg" alt="Cable Stock Storage" onclick="openLB(this)" data-cap="09 · Cable Stock Storage" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>09 · CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/10.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="10 · Rack Storage – Inventory Arrangement" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>10 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/11.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="11 · Rack Storage – Inventory Arrangement" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>11 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_KarniVihar/12.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="12 · Store Identification Board" data-store="Jai_DS_KarniVihar – Karni Vihar"><figcaption>12 · STORE IDENTIFICATION BOARD</figcaption></figure></div><p class="foot">Jai_DS_KarniVihar | DEDICATED STORE PHOTOS</p></section><section id="Jai_DS_Muralipura" data-store="Jai_DS_Muralipura"><h2>Jai_DS_Muralipura – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/Jai_DS_Muralipura/01.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="01 · Rack Storage – Inventory Arrangement" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>01 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/02.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="02 · Store Identification Board" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>02 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/03.jpg" alt="Notice Board" onclick="openLB(this)" data-cap="03 · Notice Board" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>03 · NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/04.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="04 · Rack Storage – Inventory Arrangement" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>04 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/05.jpg" alt="Cable & Stock Storage" onclick="openLB(this)" data-cap="05 · Cable & Stock Storage" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>05 · CABLE & STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/06.jpg" alt="Office File – Records" onclick="openLB(this)" data-cap="06 · Office File – Records" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>06 · OFFICE FILE – RECORDS</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/07.jpg" alt="Office File – Records" onclick="openLB(this)" data-cap="07 · Office File – Records" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>07 · OFFICE FILE – RECORDS</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/08.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="08 · Stock Register" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>08 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/09.jpg" alt="S2W Outward Register" onclick="openLB(this)" data-cap="09 · S2W Outward Register" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>09 · S2W OUTWARD REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/10.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="10 · Stock Register" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>10 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_Muralipura/11.jpg" alt="Faulty / SRN Device Storage" onclick="openLB(this)" data-cap="11 · Faulty / SRN Device Storage" data-store="Jai_DS_Muralipura – Muralipura"><figcaption>11 · FAULTY / SRN DEVICE STORAGE</figcaption></figure></div><p class="foot">Jai_DS_Muralipura | DEDICATED STORE PHOTOS</p></section><section id="Jai_DS_ShastriNagar" data-store="Jai_DS_ShastriNagar"><h2>Jai_DS_ShastriNagar – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/01.jpg" alt="Engineer Register" onclick="openLB(this)" data-cap="01 · Engineer Register" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>01 · ENGINEER REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/02.jpg" alt="Notice Board" onclick="openLB(this)" data-cap="02 · Notice Board" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>02 · NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/03.jpg" alt="Fire Extinguisher" onclick="openLB(this)" data-cap="03 · Fire Extinguisher" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>03 · FIRE EXTINGUISHER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/04.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="04 · Rack Storage – Inventory Arrangement" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>04 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/05.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="05 · Stock Storage – Cartons" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>05 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/06.jpg" alt="Cable & Stock Storage" onclick="openLB(this)" data-cap="06 · Cable & Stock Storage" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>06 · CABLE & STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/07.jpg" alt="Office File – Records" onclick="openLB(this)" data-cap="07 · Office File – Records" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>07 · OFFICE FILE – RECORDS</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/08.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="08 · Rack Storage – Inventory Arrangement" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>08 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/09.jpg" alt="Inward Register" onclick="openLB(this)" data-cap="09 · Inward Register" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>09 · INWARD REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/10.jpg" alt="Work Desk & Identification Board" onclick="openLB(this)" data-cap="10 · Work Desk & Identification Board" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>10 · WORK DESK & IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/11.jpg" alt="Visitor's Register" onclick="openLB(this)" data-cap="11 · Visitor's Register" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>11 · VISITOR'S REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/12.jpg" alt="Cable Stock Storage" onclick="openLB(this)" data-cap="12 · Cable Stock Storage" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>12 · CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/13.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="13 · Store Identification Board" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>13 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/14.jpg" alt="Office Files – Records" onclick="openLB(this)" data-cap="14 · Office Files – Records" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>14 · OFFICE FILES – RECORDS</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/15.jpg" alt="Outward Register" onclick="openLB(this)" data-cap="15 · Outward Register" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>15 · OUTWARD REGISTER</figcaption></figure><figure><img loading="lazy" src="img/Jai_DS_ShastriNagar/16.jpg" alt="Accessories Storage" onclick="openLB(this)" data-cap="16 · Accessories Storage" data-store="Jai_DS_ShastriNagar – Shastri Nagar"><figcaption>16 · ACCESSORIES STORAGE</figcaption></figure></div><p class="foot">Jai_DS_ShastriNagar | DEDICATED STORE PHOTOS</p></section><section id="JDP_DS_MahaveerNagar" data-store="JDP_DS_MahaveerNagar"><h2>JDP_DS_MahaveerNagar – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/01.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="01 · Stock Storage – Cartons" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>01 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/02.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="02 · Stock Storage – Cartons" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>02 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/03.jpg" alt="Rack Storage – Store Overview" onclick="openLB(this)" data-cap="03 · Rack Storage – Store Overview" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>03 · RACK STORAGE – STORE OVERVIEW</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/04.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="04 · Rack Storage – Inventory Arrangement" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>04 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/05.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="05 · Rack Storage – Inventory Arrangement" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>05 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/06.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="06 · Stock Storage – Cartons" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>06 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/07.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="07 · Stock Storage – Cartons" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>07 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/08.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="08 · Store Identification Board" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>08 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/09.jpg" alt="Notice Board" onclick="openLB(this)" data-cap="09 · Notice Board" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>09 · NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/10.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="10 · Stock Register" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>10 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/11.jpg" alt="Outward Register" onclick="openLB(this)" data-cap="11 · Outward Register" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>11 · OUTWARD REGISTER</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/12.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="12 · Stock Storage – Cartons" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>12 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/13.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="13 · Stock Register" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>13 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/14.jpg" alt="Stock Register" onclick="openLB(this)" data-cap="14 · Stock Register" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>14 · STOCK REGISTER</figcaption></figure><figure><img loading="lazy" src="img/JDP_DS_MahaveerNagar/15.jpg" alt="Work Desk – Store Office" onclick="openLB(this)" data-cap="15 · Work Desk – Store Office" data-store="JDP_DS_MahaveerNagar – Jodhpur"><figcaption>15 · WORK DESK – STORE OFFICE</figcaption></figure></div><p class="foot">JDP_DS_MahaveerNagar | DEDICATED STORE PHOTOS</p></section><section id="KOT_DS_Kota" data-store="KOT_DS_Kota"><h2>KOT_DS_Kota – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/KOT_DS_Kota/01.jpg" alt="Work Desk – Store Office" onclick="openLB(this)" data-cap="01 · Work Desk – Store Office" data-store="KOT_DS_Kota – Kota"><figcaption>01 · WORK DESK – STORE OFFICE</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/02.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="02 · Rack Storage – Inventory Arrangement" data-store="KOT_DS_Kota – Kota"><figcaption>02 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/03.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="03 · Stock Storage – Cartons" data-store="KOT_DS_Kota – Kota"><figcaption>03 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/04.jpg" alt="Notice Board" onclick="openLB(this)" data-cap="04 · Notice Board" data-store="KOT_DS_Kota – Kota"><figcaption>04 · NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/05.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="05 · Store Identification Board" data-store="KOT_DS_Kota – Kota"><figcaption>05 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/06.jpg" alt="Store Area – Stock Storage" onclick="openLB(this)" data-cap="06 · Store Area – Stock Storage" data-store="KOT_DS_Kota – Kota"><figcaption>06 · STORE AREA – STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/07.jpg" alt="Cable Stock Storage" onclick="openLB(this)" data-cap="07 · Cable Stock Storage" data-store="KOT_DS_Kota – Kota"><figcaption>07 · CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/08.jpg" alt="Fire Extinguisher" onclick="openLB(this)" data-cap="08 · Fire Extinguisher" data-store="KOT_DS_Kota – Kota"><figcaption>08 · FIRE EXTINGUISHER</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/09.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="09 · Rack Storage – Inventory Arrangement" data-store="KOT_DS_Kota – Kota"><figcaption>09 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/KOT_DS_Kota/10.jpg" alt="Store Access Notice" onclick="openLB(this)" data-cap="10 · Store Access Notice" data-store="KOT_DS_Kota – Kota"><figcaption>10 · STORE ACCESS NOTICE</figcaption></figure></div><p class="foot">KOT_DS_Kota | DEDICATED STORE PHOTOS</p></section><section id="PTRD_DS_Bhiwadi" data-store="PTRD_DS_Bhiwadi"><h2>PTRD_DS_Bhiwadi – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/01.jpg" alt="Store Entrance & Notice Board" onclick="openLB(this)" data-cap="01 · Store Entrance & Notice Board" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>01 · STORE ENTRANCE & NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/02.jpg" alt="Store Overview – Work Area" onclick="openLB(this)" data-cap="02 · Store Overview – Work Area" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>02 · STORE OVERVIEW – WORK AREA</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/03.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="03 · Store Identification Board" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>03 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/04.jpg" alt="Rack & Cable Stock Storage" onclick="openLB(this)" data-cap="04 · Rack & Cable Stock Storage" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>04 · RACK & CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/05.jpg" alt="Cable Stock Storage" onclick="openLB(this)" data-cap="05 · Cable Stock Storage" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>05 · CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/06.jpg" alt="Cable Stock Storage" onclick="openLB(this)" data-cap="06 · Cable Stock Storage" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>06 · CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/07.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="07 · Rack Storage – Inventory Arrangement" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>07 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/08.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="08 · Rack Storage – Inventory Arrangement" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>08 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/09.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="09 · Rack Storage – Inventory Arrangement" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>09 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/10.jpg" alt="Work Desk – Store Office" onclick="openLB(this)" data-cap="10 · Work Desk – Store Office" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>10 · WORK DESK – STORE OFFICE</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/11.jpg" alt="Rack Storage – Store Overview" onclick="openLB(this)" data-cap="11 · Rack Storage – Store Overview" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>11 · RACK STORAGE – STORE OVERVIEW</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/12.jpg" alt="Stock Storage – Cartons" onclick="openLB(this)" data-cap="12 · Stock Storage – Cartons" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>12 · STOCK STORAGE – CARTONS</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/13.jpg" alt="Cable Stock Storage" onclick="openLB(this)" data-cap="13 · Cable Stock Storage" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>13 · CABLE STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/PTRD_DS_Bhiwadi/14.jpg" alt="Work Desk – Store Office" onclick="openLB(this)" data-cap="14 · Work Desk – Store Office" data-store="PTRD_DS_Bhiwadi – Bhiwadi"><figcaption>14 · WORK DESK – STORE OFFICE</figcaption></figure></div><p class="foot">PTRD_DS_Bhiwadi | DEDICATED STORE PHOTOS</p></section><section id="JHS_DS_Jhansi" data-store="JHS_DS_Jhansi"><h2>JHS_DS_Jhansi – DEDICATED STORE</h2><p class="sub">Store overview and inventory storage arrangement</p><hr><div class="grid"><figure><img loading="lazy" src="img/JHS_DS_Jhansi/01.jpg" alt="Notice Board" onclick="openLB(this)" data-cap="01 · Notice Board" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>01 · NOTICE BOARD</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/02.jpg" alt="Registers – Records" onclick="openLB(this)" data-cap="02 · Registers – Records" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>02 · REGISTERS – RECORDS</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/03.jpg" alt="Office Files – Records" onclick="openLB(this)" data-cap="03 · Office Files – Records" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>03 · OFFICE FILES – RECORDS</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/04.jpg" alt="CCTV Monitoring" onclick="openLB(this)" data-cap="04 · CCTV Monitoring" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>04 · CCTV MONITORING</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/05.jpg" alt="Notice Board – Circulars" onclick="openLB(this)" data-cap="05 · Notice Board – Circulars" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>05 · NOTICE BOARD – CIRCULARS</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/06.jpg" alt="Store Overview – Work Area" onclick="openLB(this)" data-cap="06 · Store Overview – Work Area" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>06 · STORE OVERVIEW – WORK AREA</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/07.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="07 · Rack Storage – Inventory Arrangement" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>07 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/08.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="08 · Rack Storage – Inventory Arrangement" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>08 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/09.jpg" alt="Rack Storage – Inventory Arrangement" onclick="openLB(this)" data-cap="09 · Rack Storage – Inventory Arrangement" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>09 · RACK STORAGE – INVENTORY ARRANGEMENT</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/10.jpg" alt="Rack Storage – Stock Details" onclick="openLB(this)" data-cap="10 · Rack Storage – Stock Details" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>10 · RACK STORAGE – STOCK DETAILS</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/11.jpg" alt="Cable & Stock Storage" onclick="openLB(this)" data-cap="11 · Cable & Stock Storage" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>11 · CABLE & STOCK STORAGE</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/12.jpg" alt="Store Identification Board" onclick="openLB(this)" data-cap="12 · Store Identification Board" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>12 · STORE IDENTIFICATION BOARD</figcaption></figure><figure><img loading="lazy" src="img/JHS_DS_Jhansi/13.jpg" alt="Work Desk – Store Office" onclick="openLB(this)" data-cap="13 · Work Desk – Store Office" data-store="JHS_DS_Jhansi – Jhansi"><figcaption>13 · WORK DESK – STORE OFFICE</figcaption></figure></div><p class="foot">JHS_DS_Jhansi | DEDICATED STORE PHOTOS</p></section></div>
-<div id="lb"><button onclick="closeLB()">&times;</button><img id="lbi"><div id="lbc"></div></div>
+<header>
+  <div class="topbar" id="topbar"></div>
+  <h1>Dedicated Store Arrangement</h1>
+  <p>Store overview and inventory storage arrangement</p>
+  <div class="my" id="coverMonth"></div>
+</header>
+<div class="wrap" id="app"><div class="empty">Loading…</div></div>
+<div id="lb"><button class="x" onclick="closeLb()">×</button>
+<button class="nav" style="left:14px" onclick="stepLb(-1)">‹</button>
+<img id="lbi" alt=""><div id="lbc"></div>
+<button class="nav" style="right:14px" onclick="stepLb(1)">›</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-function openLB(el){document.getElementById('lbi').src=el.src;document.getElementById('lbc').textContent=el.dataset.store+' — '+el.dataset.cap;document.getElementById('lb').style.display='flex';}
-function closeLB(){document.getElementById('lb').style.display='none';}
-document.getElementById('lb').addEventListener('click',function(e){if(e.target.id==='lb')closeLB();});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLB();});
-document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){
-document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});t.classList.add('active');
-var f=t.dataset.f;document.querySelectorAll('section[data-store]').forEach(function(s){s.style.display=(f==='all'||s.dataset.store===f)?'':'none';});
-});});
-</script></body></html>
+/* ============================================================
+   CONFIG — paste your Supabase project values here.
+   Supabase Dashboard -> Project Settings -> API
+   Until these are filled, the site shows the built-in
+   December 2026 gallery (img/ folder), so nothing breaks.
+   ============================================================ */
+const SUPABASE_URL = "https://wrqiauoxcoivplnfvhhx.supabase.co";       // e.g. "https://abcd1234.supabase.co"
+const SUPABASE_ANON_KEY = "sb_publishable_WbQ4nj9gkIviva9rny4izQ_tghWAGcz";  // anon / publishable key (safe in frontend)
+const BUCKET = "store-photos";
+/* ============================================================ */
+
+const FALLBACK = {"stores": [{"code": "IXR_DS_Ranchi", "name": "Ranchi", "circle": "JHR", "photos": [["01.jpg", "Stock Area \u2013 Pallet Storage"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Work Desk & Notice Board"], ["04.jpg", "Stock Area \u2013 Pallet Storage"], ["05.jpg", "Rack Storage \u2013 Store Overview"], ["06.jpg", "Work Desk & Notice Board"], ["07.jpg", "Store Identification Board"], ["08.jpg", "Notice Board \u2013 Shadowfax"]]}, {"code": "BTE_DS_Bharatpur", "name": "Bharatpur", "circle": "RAJ", "photos": [["01.jpg", "Store Overview \u2013 Racks & Work Desk"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Stock Register"], ["04.jpg", "Stock Register"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["07.jpg", "Fire Extinguisher"], ["08.jpg", "Store Overview \u2013 Racks & Work Desk"]]}, {"code": "Jai_DS_KarniVihar", "name": "Karni Vihar", "circle": "RAJ", "photos": [["01.jpg", "Cable Stock Storage"], ["02.jpg", "Fire Extinguisher"], ["03.jpg", "Store Overview \u2013 Stock Area"], ["04.jpg", "Outward Register"], ["05.jpg", "Stock Register"], ["06.jpg", "Visitors Register"], ["07.jpg", "Stock Register"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Cable Stock Storage"], ["10.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["11.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["12.jpg", "Store Identification Board"]]}, {"code": "Jai_DS_Muralipura", "name": "Muralipura", "circle": "RAJ", "photos": [["01.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Notice Board"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Cable & Stock Storage"], ["06.jpg", "Office File \u2013 Records"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Stock Register"], ["09.jpg", "S2W Outward Register"], ["10.jpg", "Stock Register"], ["11.jpg", "Faulty / SRN Device Storage"]]}, {"code": "Jai_DS_ShastriNagar", "name": "Shastri Nagar", "circle": "RAJ", "photos": [["01.jpg", "Engineer Register"], ["02.jpg", "Notice Board"], ["03.jpg", "Fire Extinguisher"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Stock Storage \u2013 Cartons"], ["06.jpg", "Cable & Stock Storage"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Inward Register"], ["10.jpg", "Work Desk & Identification Board"], ["11.jpg", "Visitor's Register"], ["12.jpg", "Cable Stock Storage"], ["13.jpg", "Store Identification Board"], ["14.jpg", "Office Files \u2013 Records"], ["15.jpg", "Outward Register"], ["16.jpg", "Accessories Storage"]]}, {"code": "JDP_DS_MahaveerNagar", "name": "Jodhpur", "circle": "RAJ", "photos": [["01.jpg", "Stock Storage \u2013 Cartons"], ["02.jpg", "Stock Storage \u2013 Cartons"], ["03.jpg", "Rack Storage \u2013 Store Overview"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Stock Storage \u2013 Cartons"], ["07.jpg", "Stock Storage \u2013 Cartons"], ["08.jpg", "Store Identification Board"], ["09.jpg", "Notice Board"], ["10.jpg", "Stock Register"], ["11.jpg", "Outward Register"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Stock Register"], ["14.jpg", "Stock Register"], ["15.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "KOT_DS_Kota", "name": "Kota", "circle": "RAJ", "photos": [["01.jpg", "Work Desk \u2013 Store Office"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Stock Storage \u2013 Cartons"], ["04.jpg", "Notice Board"], ["05.jpg", "Store Identification Board"], ["06.jpg", "Store Area \u2013 Stock Storage"], ["07.jpg", "Cable Stock Storage"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Store Access Notice"]]}, {"code": "PTRD_DS_Bhiwadi", "name": "Bhiwadi", "circle": "RAJ", "photos": [["01.jpg", "Store Entrance & Notice Board"], ["02.jpg", "Store Overview \u2013 Work Area"], ["03.jpg", "Store Identification Board"], ["04.jpg", "Rack & Cable Stock Storage"], ["05.jpg", "Cable Stock Storage"], ["06.jpg", "Cable Stock Storage"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Work Desk \u2013 Store Office"], ["11.jpg", "Rack Storage \u2013 Store Overview"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Cable Stock Storage"], ["14.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "JHS_DS_Jhansi", "name": "Jhansi", "circle": "UPE", "photos": [["01.jpg", "Notice Board"], ["02.jpg", "Registers \u2013 Records"], ["03.jpg", "Office Files \u2013 Records"], ["04.jpg", "CCTV Monitoring"], ["05.jpg", "Notice Board \u2013 Circulars"], ["06.jpg", "Store Overview \u2013 Work Area"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Rack Storage \u2013 Stock Details"], ["11.jpg", "Cable & Stock Storage"], ["12.jpg", "Store Identification Board"], ["13.jpg", "Work Desk \u2013 Store Office"]]}]};
+const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+let stores = [], photos = [], user = null, justUpdated = null;
+let selMonth = null, selCircle = "All", query = "";
+let lbList = [], lbIdx = 0;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const monthLabel = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleString("en-IN",{month:"long",year:"numeric"}); };
+const photoUrl = p => p.url || sb.storage.from(BUCKET).getPublicUrl(p.storage_path).data.publicUrl;
+
+async function loadData(){
+  if(!configured){
+    stores = FALLBACK.stores.map(s=>({code:s.code,name:s.name,circle:s.circle}));
+    photos = FALLBACK.stores.flatMap(s=>s.photos.map(([f,cap])=>({store_code:s.code,month:"2026-12",url:"img/"+s.code+"/"+f,caption:cap})));
+  } else {
+    const [st, ph] = await Promise.all([
+      sb.from("stores").select("*").order("circle").order("name"),
+      sb.from("photos").select("*, stores(code)").order("created_at")
+    ]);
+    if(st.error || ph.error) throw (st.error || ph.error);
+    stores = st.data;
+    photos = ph.data.map(p=>({...p, store_code:p.stores?.code}));
+    const {data} = await sb.auth.getSession();
+    user = data.session?.user || null;
+  }
+  const months = [...new Set(photos.map(p=>p.month))].sort().reverse();
+  if(!selMonth || !months.includes(selMonth)) selMonth = months[0] || new Date().toISOString().slice(0,7);
+}
+function monthsList(){
+  const ms = new Set(photos.map(p=>p.month));
+  ms.add(new Date().toISOString().slice(0,7));
+  return [...ms].sort().reverse();
+}
+function renderTopbar(){
+  $("#topbar").innerHTML = user
+    ? `<a class="btn gold" href="#/upload">＋ Upload Photos</a><button class="btn ghost" onclick="logout()">Logout</button>`
+    : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : "");
+}
+async function logout(){ await sb.auth.signOut(); user=null; location.hash="#/"; render(); }
+
+function galleryHtml(){
+  const circles = ["All", ...new Set(stores.map(s=>s.circle))];
+  const inMonth = photos.filter(p=>p.month===selMonth);
+  const shown = stores.filter(s =>
+    (selCircle==="All" || s.circle===selCircle) &&
+    (s.name+" "+s.code).toLowerCase().includes(query.toLowerCase()) &&
+    inMonth.some(p=>p.store_code===s.code));
+  $("#coverMonth").textContent = monthLabel(selMonth);
+  return `
+  <h2>Stores covered</h2><p class="sub">Select a store to view its arrangement photographs.</p>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search store name or code…" value="${esc(query)}">
+    <select id="monthSel">${monthsList().map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select>
+  </div>
+  <div class="chips">${circles.map(c=>`<button class="chip ${c===selCircle?"active":""}" data-circle="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+  ${shown.length ? `<div class="cards">${shown.map(s=>{
+      const first = inMonth.find(p=>p.store_code===s.code);
+      return `<a class="card" href="#/store/${encodeURIComponent(s.code)}">
+        ${justUpdated===s.code?'<span class="badge">Just updated</span>':""}
+        <img src="${esc(photoUrl(first))}" alt="${esc(s.name)}" loading="lazy">
+        <div class="cardtxt"><div><b>${esc(s.name)}</b><small>${esc(s.code)} · ${esc(s.circle)} circle</small></div></div></a>`;
+    }).join("")}</div>`
+  : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>No store photographs have been uploaded for this month yet.</p></div>`}
+  <div class="foot">DEDICATED STORE ARRANGEMENT</div>`;
+}
+function bindGallery(){
+  $("#q")?.addEventListener("input", e=>{ query=e.target.value; render(false); const q=$("#q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length); });
+  $("#monthSel")?.addEventListener("change", e=>{ selMonth=e.target.value; render(); });
+  document.querySelectorAll("[data-circle]").forEach(b=>b.onclick=()=>{ selCircle=b.dataset.circle; render(); });
+}
+function storeHtml(code){
+  const s = stores.find(x=>x.code===code);
+  if(!s) return `<div class="empty"><h2>Store not found</h2><p><a href="#/">Back to stores</a></p></div>`;
+  const list = photos.filter(p=>p.store_code===code && p.month===selMonth);
+  lbList = list;
+  $("#coverMonth").textContent = monthLabel(selMonth);
+  return `
+  <p><a href="#/">← All stores</a></p>
+  <h2>${esc(s.name)}</h2><p class="sub">${esc(s.code)} · ${esc(s.circle)} circle</p>
+  <div class="controls"><select id="monthSel">${monthsList().map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select></div>
+  ${list.length ? `<div class="grid">${list.map((p,i)=>`
+    <figure><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||s.name)}" loading="lazy" onclick="openLb(${i})">
+    ${user && p.id ? `<button class="del" onclick="deletePhoto('${p.id}')">Delete</button>`:""}
+    <figcaption>${esc((p.caption||"").toUpperCase())}</figcaption></figure>`).join("")}</div>`
+  : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>${esc(s.name)} has no photographs for this month yet.</p></div>`}`;
+}
+async function deletePhoto(id){
+  if(!confirm("Delete this photo?")) return;
+  const p = photos.find(x=>x.id===id);
+  await sb.storage.from(BUCKET).remove([p.storage_path]);
+  const {error} = await sb.from("photos").delete().eq("id",id);
+  if(error) return alert(error.message);
+  await loadData(); render();
+}
+function openLb(i){ lbIdx=i; showLb(); $("#lb").style.display="flex"; }
+function showLb(){ const p=lbList[lbIdx]; $("#lbi").src=photoUrl(p); $("#lbc").textContent=p.caption||""; }
+function stepLb(d){ lbIdx=(lbIdx+d+lbList.length)%lbList.length; showLb(); }
+function closeLb(){ $("#lb").style.display="none"; }
+document.addEventListener("keydown",e=>{ if($("#lb").style.display==="flex"){ if(e.key==="Escape")closeLb(); if(e.key==="ArrowRight")stepLb(1); if(e.key==="ArrowLeft")stepLb(-1);} });
+
+function loginHtml(){
+  return `<div class="panel"><h2>Admin Login</h2><p class="sub">Only admin can upload photos.</p>
+  <label>Email</label><input type="email" id="liEmail" autocomplete="username">
+  <label>Password</label><input type="password" id="liPass" autocomplete="current-password">
+  <div class="msg" id="liMsg"></div>
+  <p style="margin-top:20px"><button class="btn" id="liBtn">Login</button> <a class="btn ghost" href="#/">Back</a></p></div>`;
+}
+function bindLogin(){
+  $("#liBtn").onclick = async ()=>{
+    const {data,error} = await sb.auth.signInWithPassword({email:$("#liEmail").value.trim(),password:$("#liPass").value});
+    if(error){ const m=$("#liMsg"); m.className="msg err"; m.textContent=error.message; return; }
+    user=data.user; location.hash="#/upload"; render();
+  };
+}
+
+let pendingFiles = [];
+function uploadHtml(){
+  const decImported = photos.some(p=>p.month==="2026-12");
+  return `<div class="panel"><h2>Upload Store Photos</h2>
+  <p class="sub">Photos appear on the site immediately after upload.</p>
+  <label>Store</label>
+  <input type="text" id="upStoreSearch" list="storeList" placeholder="Type store name or code…">
+  <datalist id="storeList">${stores.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} · ${esc(s.circle)}</option>`).join("")}</datalist>
+  <div id="upStoreInfo" class="sub" style="margin-top:8px"></div>
+  <div id="newStore" style="display:none">
+    <label>New store code</label><input type="text" id="nsCode" placeholder="e.g. UDR_DS_KhedaCircle">
+    <label>New store name</label><input type="text" id="nsName" placeholder="e.g. Kheda Circle">
+    <label>Circle</label><input type="text" id="nsCircle" placeholder="e.g. RAJ">
+  </div>
+  <label>Month</label><input type="month" id="upMonth" value="${new Date().toISOString().slice(0,7)}">
+  <label>Photos</label>
+  <div class="drop" id="drop">Tap to select photos, or drag &amp; drop here<input type="file" id="upFiles" accept="image/*" multiple hidden></div>
+  <div class="previews" id="previews"></div>
+  <progress id="upProg"></progress>
+  <div class="msg" id="upMsg"></div>
+  <p style="margin-top:20px"><button class="btn gold" id="upBtn">Upload Photos</button> <a class="btn ghost" href="#/">Back to gallery</a></p>
+  <hr style="margin:28px 0;border:0;border-top:1px solid #e1e9f0">
+  <h2 style="font-size:18px">One-time: import December 2026 photos</h2>
+  <p class="sub">${decImported ? "December 2026 photos are already in the database." :
+    "Uploads the existing 107 December 2026 photos (9 stores) from this site into the database."}</p>
+  <button class="btn" id="importBtn" ${decImported?"disabled":""}>Import Dec 2026 Photos</button>
+  </div>`;
+}
+function bindUpload(){
+  pendingFiles = [];
+  const search=$("#upStoreSearch"), info=$("#upStoreInfo"), ns=$("#newStore");
+  const syncStore=()=>{
+    const s=stores.find(x=>x.code===search.value.trim());
+    if(s){ info.textContent=`${s.name} · ${s.circle} circle`; ns.style.display="none"; }
+    else if(search.value.trim()){ info.textContent="Store not found — fill new store details below:"; ns.style.display="block"; $("#nsCode").value=search.value.trim(); }
+    else { info.textContent=""; ns.style.display="none"; }
+  };
+  search.addEventListener("input",syncStore);
+  const drop=$("#drop"), fileIn=$("#upFiles");
+  drop.onclick=()=>fileIn.click();
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
+  drop.ondragleave=()=>drop.classList.remove("over");
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");addFiles(e.dataTransfer.files);};
+  fileIn.onchange=()=>addFiles(fileIn.files);
+  function addFiles(fl){
+    [...fl].filter(f=>f.type.startsWith("image/")).forEach(f=>pendingFiles.push({file:f,caption:""}));
+    $("#previews").innerHTML=pendingFiles.map((p,i)=>`
+      <div class="prev"><img src="${URL.createObjectURL(p.file)}" alt="">
+      <input type="text" placeholder="Caption (optional)" data-cap="${i}"></div>`).join("");
+    document.querySelectorAll("[data-cap]").forEach(inp=>inp.oninput=()=>pendingFiles[+inp.dataset.cap].caption=inp.value);
+  }
+  const msg=(t,ok)=>{const m=$("#upMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
+  $("#upBtn").onclick=async()=>{
+    let store=stores.find(x=>x.code===search.value.trim());
+    const month=$("#upMonth").value;
+    if(!month) return msg("Select a month.",false);
+    if(!pendingFiles.length) return msg("Select at least one photo.",false);
+    $("#upBtn").disabled=true;
+    try{
+      if(!store){
+        const code=$("#nsCode").value.trim(),name=$("#nsName").value.trim(),circle=$("#nsCircle").value.trim().toUpperCase();
+        if(!code||!name||!circle) throw new Error("Fill new store code, name and circle.");
+        const {data,error}=await sb.from("stores").insert({code,name,circle}).select().single();
+        if(error) throw error; store=data;
+      }
+      const prog=$("#upProg"); prog.style.display="block"; prog.max=pendingFiles.length; prog.value=0;
+      for(const p of pendingFiles){
+        const safe=p.file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+        const path=`${store.code}/${month}/${Date.now()}-${safe}`;
+        const up=await sb.storage.from(BUCKET).upload(path,p.file,{contentType:p.file.type});
+        if(up.error) throw up.error;
+        const ins=await sb.from("photos").insert({store_id:store.id,month,storage_path:path,caption:p.caption||null,uploaded_by:user.email});
+        if(ins.error) throw ins.error;
+        prog.value++;
+      }
+      justUpdated=store.code; selMonth=month;
+      await loadData();
+      msg(`${pendingFiles.length} photo(s) added to ${store.name} (${store.circle}) for ${monthLabel(month)}. Gallery updated.`,true);
+      pendingFiles=[]; $("#previews").innerHTML="";
+    }catch(e){ msg(e.message||String(e),false); }
+    $("#upBtn").disabled=false;
+  };
+  $("#importBtn").onclick=async()=>{
+    if(!confirm("Import existing December 2026 photos (107) into database?")) return;
+    $("#importBtn").disabled=true;
+    const prog=$("#upProg"); prog.style.display="block";
+    const total=FALLBACK.stores.reduce((n,s)=>n+s.photos.length,0); prog.max=total; prog.value=0;
+    try{
+      for(const fs of FALLBACK.stores){
+        let store=stores.find(x=>x.code===fs.code);
+        if(!store){
+          const {data,error}=await sb.from("stores").insert({code:fs.code,name:fs.name,circle:fs.circle}).select().single();
+          if(error) throw error; store=data; stores.push(store);
+        }
+        for(const [file,cap] of fs.photos){
+          const blob=await (await fetch("img/"+fs.code+"/"+file)).blob();
+          const path=`${fs.code}/2026-12/${file}`;
+          const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",upsert:true});
+          if(up.error) throw up.error;
+          const ins=await sb.from("photos").upsert(
+            {store_id:store.id,month:"2026-12",storage_path:path,caption:cap,uploaded_by:user.email},
+            {onConflict:"storage_path"});
+          if(ins.error) throw ins.error;
+          prog.value++;
+        }
+      }
+      selMonth="2026-12"; await loadData();
+      msg("December 2026 import complete — 107 photos, 9 stores.",true);
+      setTimeout(()=>{location.hash="#/";render();},1200);
+    }catch(e){ msg(e.message||String(e),false); $("#importBtn").disabled=false; }
+  };
+}
+
+function render(scroll=true){
+  renderTopbar();
+  const h=location.hash||"#/";
+  const app=$("#app");
+  if(h.startsWith("#/store/")){ app.innerHTML=storeHtml(decodeURIComponent(h.slice(8)));
+    $("#monthSel")?.addEventListener("change",e=>{selMonth=e.target.value;render();}); }
+  else if(h==="#/login"){ if(user){location.hash="#/upload";return;} app.innerHTML=loginHtml(); bindLogin(); }
+  else if(h==="#/upload"){ if(!user){location.hash="#/login";return;} app.innerHTML=uploadHtml(); bindUpload(); }
+  else { app.innerHTML=galleryHtml(); bindGallery(); }
+  if(scroll) window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",()=>render());
+(async()=>{
+  try{ await loadData(); }
+  catch(e){ $("#app").innerHTML=`<div class="empty"><h2>Could not load photos</h2><p>${esc(e.message||e)}</p></div>`; return; }
+  if(configured) sb.auth.onAuthStateChange((_e,session)=>{ user=session?.user||null; renderTopbar(); });
+  render();
+})();
+</script>
+</body></html>
