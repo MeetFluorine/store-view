@@ -225,3 +225,9 @@ drop policy if exists "photos auth insert pending" on public.photos;
 create policy "photos auth insert pending" on public.photos
   for insert to authenticated
   with check (status = 'pending' and submission_id is not null);
+
+-- Second default admin (22 Dec 2026): Saurav Verma runs the process with Chandan.
+insert into public.profiles (id, name, email, role, circles, active)
+select id, 'Saurav Verma', email, 'admin', '{}', true
+from auth.users where email = 'saurav.verma@shadowfax.in'
+on conflict (id) do update set role = 'admin', active = true;
