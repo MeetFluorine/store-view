@@ -179,6 +179,9 @@ figure.pendingph figcaption small{display:block;font-weight:normal;letter-spacin
 .lockedbox{background:#f4f7fb;border:1px solid #dbe4ec;border-radius:12px;padding:12px 16px;margin:0 0 16px}
 .lockedbox summary{cursor:pointer;font-weight:bold;color:#0d2b45}
 .lockedbox ul{margin:10px 0 4px;padding-left:20px;color:#41505f;font-size:14px;line-height:1.7}
+.authtabs{display:flex;gap:8px;margin:0 0 18px}
+.authtabs button{flex:1;border:1.5px solid #0d2b45;background:#fff;color:#0d2b45;border-radius:999px;padding:10px;font-size:15px;font-weight:bold;cursor:pointer}
+.authtabs button.on{background:#0d2b45;color:#fff}
 .scopebanner{background:#fdf6e3;border:1px solid #e5c07b;border-radius:12px;padding:12px 16px;margin:0 0 16px}
 </style></head><body>
 <header>
@@ -221,7 +224,10 @@ const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON
 let stores = [], photos = [], submissions = [], user = null, justUpdated = null;
 let pendingSections = []; // retake/pending sections of partially-approved submissions (placeholders)
 let profile = null, profiles = [], profileState = "legacy"; // legacy = profiles table not yet created
-const isAdmin = () => profileState === "legacy" || profile?.role === "admin";
+const isApprovedProfile = () => !!profile && profile.active !== false &&
+  (profile.approval_status || "approved") === "approved";
+const isAdmin = () => profileState === "legacy" || (isApprovedProfile() && profile?.role === "admin");
+const pendingRegistrations = () => profiles.filter(x=>(x.approval_status||"approved")==="pending");
 const myCircles = () => isAdmin() ? null : (profile?.circles || []);
 const scopedStores = () => { const c = myCircles(); return c ? stores.filter(s=>c.includes(s.circle)) : stores; };
 const roleLabel = r => r==="admin" ? "Admin" : r==="circle_head" ? "Circle Head" : r==="am" ? "AM" : (r||"");
@@ -275,7 +281,9 @@ async function loadData(){
     if(user){
       const pr = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
       if(!pr.error){ profile = pr.data || null; profileState = pr.data ? "ok" : "none";
-        if(profile && profile.active === false) profileState = "inactive";
+        if(profile && profile.approval_status === "pending") profileState = "pending";
+        else if(profile && profile.approval_status === "rejected") profileState = "rejected";
+        else if(profile && profile.active === false) profileState = "inactive";
         if(isAdmin()){ const all = await sb.from("profiles").select("*").order("role").order("name");
           profiles = all.error ? [] : all.data; }
       }
@@ -328,7 +336,9 @@ function monthsList(){
 }
 function renderTopbar(){
   const submitBtn = configured ? `<a class="btn gold" href="#/submit">📷 Submit Photos</a>` : "";
-  $("#topbar").innerHTML = user
+  $("#topbar").innerHTML = (user && ["pending","rejected","inactive","none"].includes(profileState))
+    ? `<button class="btn ghost" onclick="logout()">Logout</button>`
+    : user
     ? `${submitBtn}<a class="btn gold" href="#/admin">⚙ ${isAdmin()?"Admin":roleLabel(profile?.role)} Panel${pendingSubmissions().length?` (${pendingSubmissions().length})`:""}</a>${isAdmin()?`<a class="btn ghost" href="#/upload">＋ Upload Photos</a>`:""}<button class="btn ghost" onclick="logout()">Logout</button>`
     : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : "");
 }
@@ -420,18 +430,126 @@ function stepLb(d){ lbIdx=(lbIdx+d+lbList.length)%lbList.length; showLb(); }
 function closeLb(){ $("#lb").style.display="none"; }
 document.addEventListener("keydown",e=>{ if($("#lb").style.display==="flex"){ if(e.key==="Escape")closeLb(); if(e.key==="ArrowRight")stepLb(1); if(e.key==="ArrowLeft")stepLb(-1);} });
 
+let authTab = "login";
 function loginHtml(){
-  return `<div class="panel"><h2>Manager Login</h2><p class="sub">Admin, Circle Head and AM login. Circle Head / AM see only their assigned circles.</p>
+  const tab = authTab;
+  return `<div class="panel"><h2>Manager Login</h2>
+  <p class="sub">Admin, Circle Head and AM login. Circle Head / AM see only their assigned circles.
+  New manager? Register below — access starts after admin approval.</p>
+  <div class="authtabs">
+    <button type="button" class="${tab==="login"?"on":""}" onclick="authTab='login';render(false)">Login</button>
+    <button type="button" class="${tab==="register"?"on":""}" onclick="authTab='register';render(false)">Register</button>
+  </div>
+  ${tab==="login" ? `
   <label>Email</label><input type="email" id="liEmail" autocomplete="username">
   <label>Password</label><input type="password" id="liPass" autocomplete="current-password">
   <div class="msg" id="liMsg"></div>
-  <p style="margin-top:20px"><button class="btn" id="liBtn">Login</button> <a class="btn ghost" href="#/">Back</a></p></div>`;
+  <p style="margin-top:20px"><button class="btn" id="liBtn">Login</button> <a class="btn ghost" href="#/">Back</a></p>`
+  : `
+  <label>Full name</label><input type="text" id="rgName" placeholder="Full name" autocomplete="name">
+  <label>Official email</label><input type="email" id="rgEmail" placeholder="name@shadowfax.in" autocomplete="email">
+  <label>Password</label><input type="password" id="rgPass" autocomplete="new-password" placeholder="Minimum 8 characters">
+  <label>Confirm password</label><input type="password" id="rgPass2" autocomplete="new-password">
+  <label>Role requested</label><select id="rgRole">
+    <option value="circle_head">Circle Head</option><option value="am">AM</option>
+    <option value="admin">Admin</option></select>
+  <div id="rgCirclesWrap"><label>Your circles</label>
+  ${circleChecksHtml("rg",[])}</div>
+  <p class="sub" id="rgAdminNote" style="display:none">Admin sees all circles — circle selection is not required.
+  Admin approval is still mandatory.</p>
+  <div class="msg" id="rgMsg"></div>
+  <p style="margin-top:20px"><button class="btn gold" id="rgBtn">Register</button> <a class="btn ghost" href="#/">Back</a></p>`}
+  </div>`;
 }
 function bindLogin(){
+  if(authTab==="register") return bindRegister();
   $("#liBtn").onclick = async ()=>{
+    const btn=$("#liBtn"); btn.disabled=true;
     const {data,error} = await sb.auth.signInWithPassword({email:$("#liEmail").value.trim(),password:$("#liPass").value});
-    if(error){ const m=$("#liMsg"); m.className="msg err"; m.textContent=error.message; return; }
-    user=data.user; await loadData(); location.hash="#/admin"; render();
+    if(error){ const m=$("#liMsg"); m.className="msg err"; m.textContent=error.message; btn.disabled=false; return; }
+    user=data.user; await loadData();
+    if(["pending","rejected","inactive","none"].includes(profileState)){
+      const msgs = {
+        pending:"Your registration is pending admin approval. You will be able to log in after an admin approves your account.",
+        rejected:"Your registration was not approved. Please contact the admin.",
+        inactive:"Your account has been deactivated. Please contact the admin.",
+        none:"No role has been assigned to your account yet. Please contact the admin."};
+      const text = msgs[profileState];
+      await sb.auth.signOut(); user=null; profile=null; profiles=[]; profileState="legacy"; submissions=[];
+      render(false);
+      const m=$("#liMsg"); if(m){ m.className="msg err"; m.textContent=text; }
+      return;
+    }
+    location.hash="#/admin"; render();
+  };
+}
+function bindRegister(){
+  const roleSel=$("#rgRole");
+  const sync=()=>{ const adm=roleSel.value==="admin";
+    $("#rgCirclesWrap").style.display=adm?"none":"";
+    $("#rgAdminNote").style.display=adm?"":"none"; };
+  roleSel.onchange=sync; sync();
+  $("#rgBtn").onclick=async()=>{
+    const name=$("#rgName").value.trim(), email=$("#rgEmail").value.trim().toLowerCase(),
+          pass=$("#rgPass").value, pass2=$("#rgPass2").value,
+          role=roleSel.value, circles=pickedCircles("rg");
+    const msg=(t,ok)=>{const m=$("#rgMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
+    if(!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      return msg("Please enter your full name and a valid official email ID.",false);
+    if(pass.length<8) return msg("Password must be at least 8 characters.",false);
+    if(pass!==pass2) return msg("Passwords do not match.",false);
+    if(role!=="admin" && !circles.length)
+      return msg("Please select at least one circle.",false);
+    const btn=$("#rgBtn"); btn.disabled=true;
+    try{
+      // Secondary client: registration must not replace any current session.
+      const sb2 = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+        {auth:{persistSession:false, autoRefreshToken:false, storageKey:"sv-register"}});
+      let {data,error} = await sb2.auth.signUp({email, password:pass});
+      const existing = (error && /already registered|already exists/i.test(error.message||"")) ||
+        (!error && (!data.user?.id ||
+          (Array.isArray(data.user.identities) && !data.user.identities.length)));
+      if(existing){
+        // Re-registration after a rejected request: the auth account remains
+        // but the profile was removed. Verify the password they just set,
+        // then file a fresh pending request below.
+        const si = await sb2.auth.signInWithPassword({email, password:pass});
+        if(si.error || !si.data.user)
+          throw new Error("An account with this email already exists. Please log in with your existing password, or contact the admin if your approval is pending.");
+        const ex = await sb2.from("profiles").select("approval_status,active")
+          .eq("id", si.data.user.id).maybeSingle();
+        if(!ex.error && ex.data){
+          await sb2.auth.signOut();
+          throw new Error(ex.data.approval_status==="pending"
+            ? "Your registration is already pending admin approval."
+            : "An account with this email already exists. Please log in.");
+        }
+        data = si.data; error = null;
+      }
+      if(error) throw error;
+      const uid = data.user?.id;
+      if(!uid || !data.session)
+        throw new Error("Registration could not be completed. Please contact the admin.");
+      const ins = await sb2.from("profiles").insert({id:uid, name, email, role,
+        circles: role==="admin"?[]:circles, active:false, approval_status:"pending"});
+      if(ins.error){
+        if(/duplicate|unique/i.test(ins.error.message||""))
+          throw new Error("A registration with this email already exists. Please log in, or contact the admin if your approval is pending.");
+        throw ins.error;
+      }
+      await sb2.auth.signOut();
+      // Notify admins (best effort — registration stands even if mail fails).
+      try{
+        const {data:admins} = await sb.rpc("get_admin_emails");
+        const to = [...new Set((admins||[]).map(x=>x.email||x).filter(Boolean))];
+        if(to.length) notify({type:"registration", to, cc:[], name, email,
+          role:roleLabel(role), circles: role==="admin"?"All circles":circles.join(", "),
+          approveLink:siteLink("#/admin/users")});
+      }catch(e){}
+      msg("Registration submitted. You will be able to log in after admin approval.",true);
+      ["rgName","rgEmail","rgPass","rgPass2"].forEach(id=>$("#"+id).value="");
+    }catch(e){ msg(e.message||String(e),false); }
+    btn.disabled=false;
   };
 }
 
@@ -1204,7 +1322,7 @@ function adminShell(active, content){
     ${admin?item("#/admin/circles","⭕ Circles","circles"):""}
     ${item("#/admin/submissions",`📥 Pending Submissions${pendingSubmissions().length?`<span class="menubadge">${pendingSubmissions().length}</span>`:""}`,"submissions")}
     ${admin?item("#/admin/photos","🖼 Photos / Delete","photos"):""}
-    ${admin?item("#/admin/users","👥 Users (CH / AM)","users"):""}
+    ${admin?item("#/admin/users",`👥 Users (CH / AM)${pendingRegistrations().length?`<span class="menubadge">${pendingRegistrations().length}</span>`:""}`,"users"):""}
     ${item("#/admin/password","🔑 Change Password","password")}
     <span class="sp"></span>
     <a href="#/">👁 View Gallery</a>
@@ -1222,7 +1340,28 @@ function pickedCircles(prefix){
   return [...document.querySelectorAll(`[data-${prefix}-circle]:checked`)].map(x=>x.dataset[prefix+"Circle"]);
 }
 function adminUsersHtml(){
+  const pending = pendingRegistrations();
+  const approvedUsers = profiles.filter(u=>(u.approval_status||"approved")!=="pending");
   return adminShell("users", `
+  <div class="apanel"><h3>🕐 Pending Registration Requests${pending.length?` (${pending.length})`:""}</h3>
+  ${pending.length?`<p class="sub">Self-registered managers waiting for approval. Adjust role/circles if needed, then Approve.
+  Rejected requests are removed so the person can register again.</p>
+  <div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Name</th><th>Email</th><th>Role requested</th><th>Circles</th><th>Requested on</th><th></th></tr>
+    ${pending.map(u=>`<tr>
+      <td><b>${esc(u.name||"")}</b></td><td>${esc(u.email||"")}</td>
+      <td><select id="preg-role-${u.id}">
+        ${["admin","circle_head","am"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${roleLabel(r)}</option>`).join("")}
+      </select></td>
+      <td><input type="text" id="preg-circles-${u.id}" value="${esc((u.circles||[]).join(", "))}"
+        placeholder="RAJ, TN" style="min-width:150px;padding:7px;border:1px solid #c4d0dc;border-radius:8px"></td>
+      <td>${esc((u.requested_at||u.created_at||"").slice(0,10)||"-")}</td>
+      <td class="rowbtns">
+        <button class="btn sm gold" onclick="approveRegistration('${u.id}')">Approve</button>
+        <button class="btn sm danger" onclick="rejectRegistration('${u.id}')">Reject</button>
+      </td></tr>`).join("")}
+  </table></div>`:`<p class="sub">No pending registration requests.</p>`}
+  </div>
   <div class="apanel"><h3>👥 Create User ID (Admin / Circle Head / AM)</h3>
     <p class="sub">ID banne par ek temporary password dikhega — wo CH/AM ko bhej dena, first login ke baad wo <b>Change Password</b> se apna password set kar lenge. CH/AM ko sirf unke assigned circles dikhenge.</p>
     <div class="formrow">
@@ -1242,10 +1381,10 @@ function adminUsersHtml(){
       <br><small>Ye password abhi bhej do — dobara nahi dikhega.</small></div>`:""}
     <p><button class="btn gold" id="nuCreate">Create ID</button></p>
   </div>
-  <div class="apanel"><h3>All users (${profiles.length})</h3>
-  ${profiles.length?`<div style="overflow-x:auto"><table class="tbl">
+  <div class="apanel"><h3>All users (${approvedUsers.length})</h3>
+  ${approvedUsers.length?`<div style="overflow-x:auto"><table class="tbl">
     <tr><th>Name</th><th>Email</th><th>Role</th><th>Circles</th><th>Status</th><th></th></tr>
-    ${profiles.map(u=>`<tr>
+    ${approvedUsers.map(u=>`<tr>
       <td><b>${esc(u.name||"")}</b></td><td>${esc(u.email||"")}</td>
       <td><select id="role-${u.id}">
         ${["admin","circle_head","am"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${roleLabel(r)}</option>`).join("")}
@@ -1284,8 +1423,11 @@ function bindAdminUsers(){
       if(error) throw error;
       const uid = data.user?.id;
       if(!uid) throw new Error("User ID nahi mili — Supabase Auth me 'Confirm email' OFF karo (Authentication → Providers → Email), phir dobara try karo.");
-      const ins = await sb.from("profiles").insert(
-        {id:uid, name, email, role, circles: role==="admin"?[]:circles, active:true});
+      let ins = await sb.from("profiles").insert(
+        {id:uid, name, email, role, circles: role==="admin"?[]:circles, active:true, approval_status:"approved"});
+      if(ins.error && /approval_status/.test(ins.error.message||""))
+        ins = await sb.from("profiles").insert(
+          {id:uid, name, email, role, circles: role==="admin"?[]:circles, active:true});
       if(ins.error) throw ins.error;
       createdUserInfo = {email, role, password:tempPassword};
       await loadData(); render(false);
@@ -1305,6 +1447,33 @@ async function toggleUserActive(id, activate){
   if(error) return toast(error.message,false);
   await loadData(); render(false);
   toast(activate?"User activated ✓":"User deactivated — panel access band.");
+}
+
+async function approveRegistration(id){
+  const u = profiles.find(x=>x.id===id); if(!u) return;
+  const role=$("#preg-role-"+id).value;
+  const circles=$("#preg-circles-"+id).value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
+  if(role!=="admin" && !circles.length) return toast("CH/AM ke liye kam se kam ek circle rakho.",false);
+  const {error}=await sb.from("profiles").update(
+    {role, circles: role==="admin"?[]:circles, active:true, approval_status:"approved"}).eq("id",id);
+  if(error) return toast(error.message,false);
+  notify({type:"registration_approved", to:[u.email], cc:[], name:u.name||"",
+    email:u.email, role:roleLabel(role),
+    circles: role==="admin"?"All circles":circles.join(", "),
+    loginLink:siteLink("#/login")});
+  await loadData(); render(false);
+  toast(`Approved ✓ ${u.email} can now log in.`);
+}
+async function rejectRegistration(id){
+  const u = profiles.find(x=>x.id===id); if(!u) return;
+  const ok = await confirmModal("Reject registration?",
+    `${u.name||""} (${u.email}) ki registration request reject ho jayegi. Request remove ho jayegi taaki wo dobara register kar sake.`,
+    "Reject");
+  if(!ok) return;
+  const {error}=await sb.from("profiles").delete().eq("id",id);
+  if(error) return toast(error.message,false);
+  await loadData(); render(false);
+  toast("Registration rejected and removed.");
 }
 
 /* ---------- Change password ---------- */
@@ -2010,10 +2179,15 @@ function render(scroll=true){
     app.innerHTML=adminShell("upload",uploadHtml()); bindUpload(); }
   else if(h==="#/admin" || h.startsWith("#/admin/")){
     if(!user){location.hash="#/login";return;}
-    if(profileState==="none" || profileState==="inactive"){
-      app.innerHTML=`<div class="panel"><h2>Panel access nahi hai</h2>
-      <p class="sub">${profileState==="inactive"?"Aapki ID deactivate kar di gayi hai.":"Aapki ID ko abhi koi role/circle assign nahi hua hai."}
-      Admin se sampark karo.</p><p><button class="btn ghost" onclick="logout()">Logout</button></p></div>`; return; }
+    if(["pending","rejected","none","inactive"].includes(profileState)){
+      const msgs = {
+        pending:"Your registration is pending admin approval. You will be able to log in after an admin approves your account.",
+        rejected:"Your registration was not approved. Please contact the admin.",
+        inactive:"Your account has been deactivated. Please contact the admin.",
+        none:"No role has been assigned to your account yet. Please contact the admin."};
+      app.innerHTML=`<div class="panel"><h2>Panel access is not available</h2>
+      <p class="sub">${msgs[profileState]}</p>
+      <p><button class="btn ghost" onclick="logout()">Logout</button></p></div>`; return; }
     if(!isAdmin() && ["#/admin/stores","#/admin/circles","#/admin/photos","#/admin/users"].includes(h)){
       location.hash="#/admin"; return; }
     if(h==="#/admin/users"){ app.innerHTML=adminUsersHtml(); bindAdminUsers(); }
