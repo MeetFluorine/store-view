@@ -85,6 +85,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 #modal{position:fixed;inset:0;background:rgba(5,15,25,.6);display:none;align-items:center;justify-content:center;z-index:21;padding:18px}
 #modal .mbox{background:#fff;border-radius:16px;padding:26px;max-width:460px;width:100%}
 #modal h3{color:#0d2b45;margin:0 0 10px}#modal p{color:#41505f;line-height:1.5}
+.dd-wrap{position:relative}
+.dd-list{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid #c4d0dc;border-radius:12px;box-shadow:0 12px 32px rgba(13,43,69,.18);max-height:280px;overflow-y:auto;z-index:30;display:none;text-align:left}
+.dd-list.open{display:block}
+.dd-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid #eef3f7}
+.dd-item:last-child{border-bottom:0}
+.dd-item b{color:#0d2b45;display:block;font-size:15px}
+.dd-item small{color:#5a6978;font-size:13px}
+.dd-item:hover,.dd-item.active{background:#fdf6e3;box-shadow:inset 3px 0 0 #e8b44a}
+.dd-empty{padding:12px 14px;color:#5a6978;font-size:14px}
 @media(max-width:640px){header h1{font-size:28px}.cards,.grid{grid-template-columns:1fr}.tbl{font-size:13px}.topbar{position:static;justify-content:center;margin:0 0 14px}}
 </style></head><body>
 <header>
@@ -159,10 +168,27 @@ function renderTopbar(){
 }
 async function logout(){ await sb.auth.signOut(); user=null; location.hash="#/"; render(); }
 
-function galleryHtml(){
+function controlsHtml(){
   const inMonth = photos.filter(p=>p.month===selMonth);
   const circles = ["All", ...new Set(stores.filter(s=>inMonth.some(p=>p.store_code===s.code)).map(s=>s.circle))];
   if(selCircle!=="All" && !circles.includes(selCircle)) circles.push(selCircle);
+  return `
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search store name or code…" value="${esc(query)}">
+    <select id="monthSel">${monthsList().map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select>
+  </div>
+  <div class="chips">${circles.map(c=>`<button class="chip ${c===selCircle?"active":""}" data-circle="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+}
+function bindControls(onDetail){
+  const toGallery = ()=>{ if(onDetail){ location.hash="#/"; setTimeout(()=>{const q=$("#q"); if(q){q.focus(); q.setSelectionRange(q.value.length,q.value.length);}},60); } else render(); };
+  $("#q")?.addEventListener("input", e=>{ query=e.target.value;
+    if(onDetail) toGallery();
+    else { render(false); const q=$("#q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length); } });
+  $("#monthSel")?.addEventListener("change", e=>{ selMonth=e.target.value; render(); });
+  document.querySelectorAll("[data-circle]").forEach(b=>b.onclick=()=>{ selCircle=b.dataset.circle; toGallery(); });
+}
+function galleryHtml(){
+  const inMonth = photos.filter(p=>p.month===selMonth);
   const shown = stores.filter(s =>
     (selCircle==="All" || s.circle===selCircle) &&
     (s.name+" "+s.code).toLowerCase().includes(query.toLowerCase()) &&
@@ -170,11 +196,7 @@ function galleryHtml(){
   $("#coverMonth").textContent = monthLabel(selMonth);
   return `
   <h2>Stores covered</h2><p class="sub">Select a store to view its arrangement photographs.</p>
-  <div class="controls">
-    <input type="search" id="q" placeholder="Search store name or code…" value="${esc(query)}">
-    <select id="monthSel">${monthsList().map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select>
-  </div>
-  <div class="chips">${circles.map(c=>`<button class="chip ${c===selCircle?"active":""}" data-circle="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+  ${controlsHtml()}
   ${shown.length ? `<div class="cards">${shown.map(s=>{
       const first = inMonth.find(p=>p.store_code===s.code);
       return `<a class="card" href="#/store/${encodeURIComponent(s.code)}">
@@ -185,11 +207,7 @@ function galleryHtml(){
   : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>No store photographs have been uploaded for this month yet.</p></div>`}
   <div class="foot">DEDICATED STORE ARRANGEMENT</div>`;
 }
-function bindGallery(){
-  $("#q")?.addEventListener("input", e=>{ query=e.target.value; render(false); const q=$("#q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length); });
-  $("#monthSel")?.addEventListener("change", e=>{ selMonth=e.target.value; render(); });
-  document.querySelectorAll("[data-circle]").forEach(b=>b.onclick=()=>{ selCircle=b.dataset.circle; render(); });
-}
+function bindGallery(){ bindControls(false); }
 function storeHtml(code){
   const s = stores.find(x=>x.code===code);
   if(!s) return `<div class="empty"><h2>Store not found</h2><p><a href="#/">Back to stores</a></p></div>`;
@@ -198,8 +216,8 @@ function storeHtml(code){
   $("#coverMonth").textContent = monthLabel(selMonth);
   return `
   <p><a href="#/">← All stores</a></p>
+  ${controlsHtml()}
   <h2>${esc(s.name)}</h2><p class="sub">${esc(s.code)} · ${esc(s.circle)} circle</p>
-  <div class="controls"><select id="monthSel">${monthsList().map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select></div>
   ${list.length ? `<div class="grid">${list.map((p,i)=>`
     <figure><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||s.name)}" loading="lazy" onclick="openLb(${i})">
     ${user && p.id ? `<button class="del" onclick="deletePhoto('${p.id}')">Delete</button>`:""}
@@ -249,20 +267,63 @@ function bindLogin(){
    5-6 months backup is enough; old months cleaned via bulk delete. */
 const fmtKB = n => n >= 1024*1024 ? (n/1024/1024).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB";
 
+/* Custom selection dropdown — anchored below its input, scrollable.
+   Replaces native <datalist>, which opens as a weird full-height list. */
+function attachDropdown(input, getItems, onPick){
+  if(!input) return;
+  const wrap = document.createElement("div"); wrap.className = "dd-wrap";
+  input.parentNode.insertBefore(wrap, input); wrap.appendChild(input);
+  const list = document.createElement("div"); list.className = "dd-list"; wrap.appendChild(list);
+  input.setAttribute("autocomplete","off");
+  let items = [], active = -1;
+  const close = ()=>{ list.classList.remove("open"); active = -1; };
+  const paint = ()=>{
+    list.innerHTML = items.length
+      ? items.map((it,i)=>`<div class="dd-item ${i===active?"active":""}" data-i="${i}"><b>${esc(it.label)}</b>${it.sub?`<small>${esc(it.sub)}</small>`:""}</div>`).join("")
+      : `<div class="dd-empty">No match found</div>`;
+    list.querySelectorAll(".dd-item").forEach(el=>{
+      el.addEventListener("mousedown", e=>{ e.preventDefault(); pick(+el.dataset.i); });
+      el.addEventListener("mousemove", ()=>{ if(active!==+el.dataset.i){ active=+el.dataset.i; paint(); } });
+    });
+    list.querySelector(".dd-item.active")?.scrollIntoView({block:"nearest"});
+  };
+  const open = (showAll)=>{
+    const q = showAll ? "" : input.value.trim().toLowerCase();
+    items = getItems().filter(it=>!q || it.search.toLowerCase().includes(q));
+    active = items.length ? 0 : -1;
+    paint(); list.classList.add("open");
+  };
+  const pick = i=>{ const it = items[i]; if(!it) return; input.value = it.value; close(); onPick(it); };
+  input.addEventListener("focus", ()=>{
+    const exact = getItems().some(it=>it.value===input.value.trim());
+    open(!input.value.trim() || exact);
+  });
+  input.addEventListener("click", ()=>{ if(!list.classList.contains("open")) open(!input.value.trim()); });
+  input.addEventListener("input", ()=>open(false));
+  input.addEventListener("keydown", e=>{
+    if(e.key==="Escape"){ close(); return; }
+    if(!list.classList.contains("open")){
+      if(e.key==="ArrowDown"){ e.preventDefault(); open(false); } return;
+    }
+    if(e.key==="ArrowDown"){ e.preventDefault(); active=Math.min(items.length-1,active+1); paint(); }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); active=Math.max(0,active-1); paint(); }
+    else if(e.key==="Enter" && active>=0){ e.preventDefault(); pick(active); }
+  });
+  document.addEventListener("click", e=>{ if(!wrap.contains(e.target)) close(); });
+}
+
 let pendingFiles = [];
 function uploadHtml(){
   const decImported = photos.some(p=>p.month==="2026-12");
   return `<div class="panel"><h2>Upload Store Photos</h2>
   <p class="sub">Photos appear on the site immediately after upload, at original quality.</p>
   <label>Store</label>
-  <input type="text" id="upStoreSearch" list="storeList" placeholder="Type store name or code…">
-  <datalist id="storeList">${stores.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} · ${esc(s.circle)}</option>`).join("")}</datalist>
+  <input type="text" id="upStoreSearch" placeholder="Type store name or code…">
   <div id="upStoreInfo" class="sub" style="margin-top:8px"></div>
   <div id="newStore" style="display:none">
     <label>New store code</label><input type="text" id="nsCode" placeholder="e.g. UDR_DS_KhedaCircle">
     <label>New store name</label><input type="text" id="nsName" placeholder="e.g. Kheda Circle">
-    <label>Circle</label><input type="text" id="nsCircle" list="circleList" placeholder="Pick existing or type new, e.g. RAJ">
-    <datalist id="circleList">${allCircles().map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <label>Circle</label><input type="text" id="nsCircle" placeholder="Pick existing or type new, e.g. RAJ">
   </div>
   <label>Month</label><input type="month" id="upMonth" value="${new Date().toISOString().slice(0,7)}">
   <label>Photos</label>
@@ -288,6 +349,12 @@ function bindUpload(){
     else { info.textContent=""; ns.style.display="none"; }
   };
   search.addEventListener("input",syncStore);
+  attachDropdown(search,
+    ()=>stores.map(s=>({value:s.code,label:s.code,sub:`${s.name} · ${s.circle}`,search:`${s.code} ${s.name} ${s.circle}`})),
+    ()=>syncStore());
+  attachDropdown($("#nsCircle"),
+    ()=>allCircles().map(c=>({value:c,label:c,sub:"",search:c})),
+    ()=>{});
   const drop=$("#drop"), fileIn=$("#upFiles");
   drop.onclick=()=>fileIn.click();
   drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
@@ -742,8 +809,7 @@ function render(scroll=true){
   renderTopbar();
   const h=location.hash||"#/";
   const app=$("#app");
-  if(h.startsWith("#/store/")){ app.innerHTML=storeHtml(decodeURIComponent(h.slice(8)));
-    $("#monthSel")?.addEventListener("change",e=>{selMonth=e.target.value;render();}); }
+  if(h.startsWith("#/store/")){ app.innerHTML=storeHtml(decodeURIComponent(h.slice(8))); bindControls(true); }
   else if(h==="#/login"){ if(user){location.hash="#/admin";return;} app.innerHTML=loginHtml(); bindLogin(); }
   else if(h==="#/upload"){ if(!user){location.hash="#/login";return;} app.innerHTML=adminShell("upload",uploadHtml()); bindUpload(); }
   else if(h==="#/admin" || h.startsWith("#/admin/")){
