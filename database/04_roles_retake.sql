@@ -214,3 +214,14 @@ grant execute on function public.submit_retake(uuid, jsonb, jsonb) to anon, auth
 select email, role, circles, active from public.profiles order by role, email;
 select status, count(*) from public.submissions group by status;
 select status, count(*) from public.photos group by status;
+
+-- Fix 22 Dec 2026: logged-in (authenticated) users also submit the form
+-- (e.g. admin testing) — anon-only insert caused RLS error for them.
+drop policy if exists "submissions auth insert pending" on public.submissions;
+create policy "submissions auth insert pending" on public.submissions
+  for insert to authenticated
+  with check (status = 'pending');
+drop policy if exists "photos auth insert pending" on public.photos;
+create policy "photos auth insert pending" on public.photos
+  for insert to authenticated
+  with check (status = 'pending' and submission_id is not null);
