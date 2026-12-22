@@ -17,6 +17,8 @@
  *  - submitted           -> TO Circle Head, CC AM + Admin (Admin if no CH yet)
  *  - reviewed            -> TO store user, CC CH / AM / Admin
  *  - retake_resubmitted  -> TO Circle Head, CC AM + Admin
+ *  - registration        -> TO Admin(s): new self-registration request
+ *  - registration_approved -> TO the new manager: account approved
  */
 
 var NAVY = "#0b2a4a";
@@ -48,6 +50,12 @@ function buildMail(d) {
   }
   if (d.type === "reviewed") {
     return reviewedMail(d);
+  }
+  if (d.type === "registration") {
+    return registrationMail(d);
+  }
+  if (d.type === "registration_approved") {
+    return registrationApprovedMail(d);
   }
   return null;
 }
@@ -165,6 +173,67 @@ function reviewedMail(d) {
   html = wrapHtml(html + signOff());
   textLines.push("Regards,", "Store View — Dedicated Store Arrangement");
 
+  return { subject: subject, html: html, text: textLines.join("\n") };
+}
+
+/* ---------- Mail 3: to admins, new registration request ---------- */
+function registrationMail(d) {
+  var subject = "[Store View] New Registration Request — " + (d.name || d.email) +
+    " (" + (d.role || "-") + ")";
+  var intro = "A new manager registration request has been received and is pending your approval. " +
+    "The user will be able to log in only after you approve the request.";
+  var rows = [[
+    esc(d.name || "-"), esc(d.email || "-"), esc(d.role || "-"), esc(d.circles || "-"),
+    d.approveLink
+      ? "<a href=\"" + escAttr(d.approveLink) + "\" style=\"color:" + NAVY + ";font-weight:bold\">Review &amp; Approve</a>"
+      : "-"
+  ]];
+  var html = wrapHtml(
+    p("Dear Team,") + p(intro) +
+    table(["Name", "Email", "Role Requested", "Circles", "Review Link"], rows) +
+    p("Please open Admin Panel &rarr; Users &rarr; Pending Registration Requests to approve or reject this request. " +
+      "You can adjust the role and circles before approving.") +
+    signOff()
+  );
+  var text = [
+    "Dear Team,", "", intro, "",
+    "Name: " + (d.name || "-"),
+    "Email: " + (d.email || "-"),
+    "Role Requested: " + (d.role || "-"),
+    "Circles: " + (d.circles || "-"),
+    "Review & Approve: " + (d.approveLink || "-"), "",
+    "Please open Admin Panel > Users > Pending Registration Requests to approve or reject this request.", "",
+    "Regards,", "Store View — Dedicated Store Arrangement"
+  ].join("\n");
+  return { subject: subject, html: html, text: text };
+}
+
+/* ---------- Mail 4: to new manager, account approved ---------- */
+function registrationApprovedMail(d) {
+  var subject = "[Store View] Account Approved — You Can Now Log In";
+  var intro = "Your Store View account has been approved. You can now log in with your official email ID " +
+    "and the password you set during registration.";
+  var rows = [[
+    esc(d.name || "-"), esc(d.email || "-"), esc(d.role || "-"), esc(d.circles || "-")
+  ]];
+  var html = p("Dear " + esc(d.name || "Team") + ",") + p(intro) +
+    table(["Name", "Email", "Role", "Circles"], rows);
+  var textLines = [
+    "Dear " + (d.name || "Team") + ",", "", intro, "",
+    "Name: " + (d.name || "-"),
+    "Email: " + (d.email || "-"),
+    "Role: " + (d.role || "-"),
+    "Circles: " + (d.circles || "-"), ""
+  ];
+  if (d.loginLink) {
+    html += "<p style=\"margin:18px 0\"><a href=\"" + escAttr(d.loginLink) + "\" " +
+      "style=\"background:" + NAVY + ";color:#ffffff;padding:11px 22px;border-radius:6px;" +
+      "text-decoration:none;font-weight:bold;display:inline-block\">Log In to Store View</a></p>";
+    html += p("Login Link: <a href=\"" + escAttr(d.loginLink) + "\">" + esc(d.loginLink) + "</a>");
+    textLines.push("Login Link: " + d.loginLink, "");
+  }
+  html = wrapHtml(html + signOff());
+  textLines.push("Regards,", "Store View — Dedicated Store Arrangement");
   return { subject: subject, html: html, text: textLines.join("\n") };
 }
 
