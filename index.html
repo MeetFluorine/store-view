@@ -67,6 +67,19 @@ progress{width:100%;height:14px;margin-top:14px;display:none}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:0 0 24px}
 .stat{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(13,43,69,.08)}
 .stat b{font-size:32px;color:#0d2b45;display:block}.stat small{color:#5a6978;font-size:14px}
+.dashcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:16px 0}
+.dashcard{background:#f4f7fb;border:1px solid #dbe4ec;border-radius:14px;padding:16px;text-align:center}
+.dashcard b{font-size:30px;color:#0d2b45;display:block}.dashcard small{color:#5a6978;font-size:13px}
+.dashcard.gold{background:#fdf6e3;border-color:#e8b44a}.dashcard.green{background:#eaf6ee;border-color:#9fd3ae}
+.dashcard.red{background:#fdeceb;border-color:#e5b4b0}.dashcard.amber{background:#fff4e0;border-color:#f0cf8f}
+a.dashcard{text-decoration:none}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:bold;white-space:nowrap}
+.chip.Approved{background:#eaf6ee;color:#17652c}.chip.Pending{background:#fff4e0;color:#8a5a00}
+.chip.Rejected{background:#fdeceb;color:#b3261e}.chip.NotSubmitted{background:#eef3f7;color:#5a6978}
+.nabar{height:10px;background:#eef3f7;border-radius:999px;overflow:hidden;min-width:90px}
+.nabar i{display:block;height:100%;background:#b3261e}
+tr.naclick{cursor:pointer}tr.naclick:hover{background:#f7fafc}tr.nasel{background:#fdf6e3}
+
 .apanel{background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 10px rgba(13,43,69,.08);margin:0 0 22px}
 .apanel h3{color:#0d2b45;margin:0 0 6px;font-size:19px}
 .apanel label{display:block;font-weight:bold;color:#0d2b45;margin:14px 0 6px;font-size:14px}
@@ -898,6 +911,174 @@ function storagePanelHtml(){
   </div>`;
 }
 
+
+/* ---------- Submission dashboard / reports ---------- */
+let dashMonth=null, dashQuery="", dashCircle="All", dashStatus="All",
+    dashNAItem=null, dashIncludePending=false;
+const checklistFlat = () => CHECKLIST.flatMap(g=>g.items.map(([item,qty])=>({group:g.group,item,qty})));
+function parseChecklist(sub){
+  let list = sub?.checklist;
+  if(typeof list==="string"){ try{ list=JSON.parse(list); }catch(e){ list=[]; } }
+  const map={};
+  (Array.isArray(list)?list:[]).forEach(c=>{ if(c && c.item) map[c.item]=c; });
+  return map;
+}
+function dashMonths(){
+  const ms=new Set([...monthsList(), ...submissions.map(x=>x.month).filter(Boolean)]);
+  return [...ms].sort().reverse();
+}
+function dashRows(month){
+  return stores.map(store=>{
+    const mine=submissions.filter(x=>x.store_code===store.code && x.month===month)
+      .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+    const pick=st=>mine.find(x=>x.status===st);
+    const sub=pick("approved")||pick("pending")||pick("rejected")||null;
+    const status=!sub?"Not Submitted":sub.status==="approved"?"Approved":
+      sub.status==="pending"?"Pending":"Rejected";
+    const map=sub?parseChecklist(sub):{};
+    const items=checklistFlat();
+    const answered=items.filter(i=>map[i.item] && map[i.item].available!==null && map[i.item].available!==undefined);
+    const available=answered.filter(i=>map[i.item].available);
+    const missing=answered.filter(i=>!map[i.item].available).map(i=>i.item);
+    return {store,sub,status,map,availableCount:available.length,
+      totalItems:items.length,missing};
+  });
+}
+function dashCounts(rows){
+  const c={total:rows.length,approved:0,pending:0,rejected:0,notSubmitted:0};
+  rows.forEach(r=>{ if(r.status==="Approved")c.approved++;
+    else if(r.status==="Pending")c.pending++;
+    else if(r.status==="Rejected")c.rejected++; else c.notSubmitted++; });
+  c.submitted=c.approved+c.pending;
+  c.pct=c.total?Math.round(c.submitted/c.total*100):0;
+  return c;
+}
+function dashNARows(rows){
+  const eligible=rows.filter(r=>r.sub && (r.status==="Approved" ||
+    (dashIncludePending && r.status==="Pending")));
+  return checklistFlat().map(i=>{
+    const missingStores=eligible.filter(r=>r.map[i.item] && !r.map[i.item].available);
+    const circles={};
+    missingStores.forEach(r=>circles[r.store.circle]=(circles[r.store.circle]||0)+1);
+    return {...i,count:missingStores.length,eligible:eligible.length,
+      stores:missingStores,circles};
+  }).sort((a,b)=>b.count-a.count || a.item.localeCompare(b.item));
+}
+const csvCell=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+function downloadCsv(filename, rows){
+  const csv="\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("Report downloaded: "+filename);
+}
+function downloadDashReport(kind){
+  const month=dashMonth, rows=dashRows(month);
+  if(kind==="status"){
+    downloadCsv(`store-submission-status-${month}.csv`,
+      [["Store Code","Store Name","Circle","Month","Status","Submitted By","Mobile","Submitted Date","Checklist Available","Checklist Total","Not Available Items"],
+       ...rows.map(r=>[r.store.code,r.store.name,r.store.circle,monthLabel(month),r.status,
+         r.sub?.submitted_by||"",r.sub?.mobile||"",String(r.sub?.created_at||"").slice(0,10),
+         r.sub?r.availableCount:"",r.sub?r.totalItems:"",r.missing.join("; ")])]);
+  } else if(kind==="matrix"){
+    const items=checklistFlat();
+    downloadCsv(`store-checklist-matrix-${month}.csv`,
+      [["Store Code","Store Name","Circle","Status","Submitted By",...items.map(i=>`${i.item} (${i.group})`)],
+       ...rows.map(r=>[r.store.code,r.store.name,r.store.circle,r.status,r.sub?.submitted_by||"",
+         ...items.map(i=>{ const c=r.map[i.item];
+           if(!r.sub||!c||c.available===null||c.available===undefined) return "";
+           return c.available ? ("Available"+(c.qty!==null&&c.qty!==undefined?` (Qty ${c.qty})`:"")) : "Not Available"; })])]);
+  } else {
+    const na=dashNARows(rows);
+    downloadCsv(`not-available-summary-${month}.csv`,
+      [["Item","Group","Not Available Count","Submitted Stores Considered","Not Available %","Stores Missing","Circle Breakdown"],
+       ...na.map(x=>[x.item,x.group,x.count,x.eligible,
+         x.eligible?Math.round(x.count/x.eligible*100)+"%":"",
+         x.stores.map(r=>`${r.store.code} (${r.store.name})`).join("; "),
+         Object.entries(x.circles).map(([c,n])=>`${c}: ${n}`).join("; ")])]);
+  }
+}
+function dashBodyHtml(){
+  const rows=dashRows(dashMonth), c=dashCounts(rows), na=dashNARows(rows);
+  const q=dashQuery.toLowerCase();
+  const shown=rows.filter(r=>
+    (dashCircle==="All"||r.store.circle===dashCircle) &&
+    (dashStatus==="All"||r.status===dashStatus) &&
+    (`${r.store.code} ${r.store.name} ${r.store.circle}`.toLowerCase().includes(q)));
+  const sel=dashNAItem?na.find(x=>x.item===dashNAItem):null;
+  const chip=st=>`<span class="chip ${st.replace(" ","")}">${st}</span>`;
+  return `
+  <div class="dashcards">
+    <div class="dashcard"><b>${c.total}</b><small>Total Stores</small></div>
+    <div class="dashcard gold"><b>${c.submitted}</b><small>Submitted (${c.pct}%)</small></div>
+    <div class="dashcard green"><b>${c.approved}</b><small>Approved</small></div>
+    <a class="dashcard amber" href="#/admin/submissions"><b>${c.pending}</b><small>Pending Approval →</small></a>
+    <div class="dashcard red"><b>${c.notSubmitted}</b><small>Not Submitted</small></div>
+    <div class="dashcard"><b>${c.rejected}</b><small>Rejected</small></div>
+  </div>
+  <p class="rowbtns">
+    <button class="btn sm gold" onclick="downloadDashReport('status')">⬇ Submission Status Report (CSV)</button>
+    <button class="btn sm plain" onclick="downloadDashReport('matrix')">⬇ Checklist Matrix (CSV)</button>
+    <button class="btn sm plain" onclick="downloadDashReport('na')">⬇ Not Available Summary (CSV)</button>
+  </p>
+  <h3 style="margin-top:24px">Store-wise submission — ${monthLabel(dashMonth)} (${shown.length} shown)</h3>
+  <div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Store</th><th>Circle</th><th>Status</th><th>Submitted by</th><th>Date</th><th>Checklist</th><th>Not Available</th></tr>
+    ${shown.map(r=>`<tr><td><b>${esc(r.store.name)}</b><br><small>${esc(r.store.code)}</small></td>
+      <td>${esc(r.store.circle)}</td><td>${chip(r.status)}</td>
+      <td>${r.sub?`${esc(r.sub.submitted_by||"")}<br><small>${esc(r.sub.mobile||"")}</small>`:"—"}</td>
+      <td>${esc(String(r.sub?.created_at||"").slice(0,10)||"—")}</td>
+      <td>${r.sub?`${r.availableCount}/${r.totalItems} available`:"—"}</td>
+      <td>${r.missing.length?esc(r.missing.join(", ")):(r.sub?"—":"")}</td></tr>`).join("")}
+  </table></div>
+  ${shown.length?"":`<p class="sub">No stores match the filters.</p>`}
+  <h3 style="margin-top:28px">Not Available report</h3>
+  <p class="sub">Based on ${dashIncludePending?"approved + pending":"approved"} submissions for ${monthLabel(dashMonth)}.
+    Click an item to see which stores are missing it.</p>
+  <div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Item</th><th>Group</th><th>Missing in</th><th></th><th>Circle breakdown</th></tr>
+    ${na.map(x=>`<tr class="naclick ${dashNAItem===x.item?"nasel":""}" data-naitem="${esc(x.item)}" onclick="dashPickNA(this)">
+      <td><b>${esc(x.item)}</b></td><td>${esc(x.group)}</td>
+      <td><b>${x.count}</b> / ${x.eligible} store(s)</td>
+      <td><div class="nabar"><i style="width:${x.eligible?Math.round(x.count/x.eligible*100):0}%"></i></div></td>
+      <td>${esc(Object.entries(x.circles).map(([cir,n])=>`${cir}: ${n}`).join(", ")||"—")}</td></tr>`).join("")}
+  </table></div>
+  ${sel?`<div class="apanel" style="background:#fdf6e3;margin-top:16px">
+    <h3>${esc(sel.item)} — missing in ${sel.count} store(s)</h3>
+    ${sel.stores.length?`<p class="sub">${sel.stores.map(r=>`<b>${esc(r.store.name)}</b> (${esc(r.store.code)} · ${esc(r.store.circle)})`).join("<br>")}</p>`
+      :`<p class="sub">No submitted store is missing this item.</p>`}
+  </div>`:""}`;
+}
+function dashPickNA(el){ const it=el.dataset.naitem; dashNAItem=dashNAItem===it?null:it; updateDash(); }
+function updateDash(){ const el=$("#dashBody"); if(el) el.innerHTML=dashBodyHtml(); }
+function submissionDashHtml(){
+  const months=dashMonths();
+  if(!dashMonth || !months.includes(dashMonth)) dashMonth=months[0]||new Date().toISOString().slice(0,7);
+  const circles=["All",...new Set(stores.map(s=>s.circle))].sort((a,b)=>a==="All"?-1:b==="All"?1:a.localeCompare(b));
+  return `<div class="apanel"><h3>📊 Submission Dashboard</h3>
+  <p class="sub">Kitne store ne submit kiya, kitna pending hai, kahan kya Not Available hai — month-wise report with downloads.</p>
+  <div class="formrow">
+    <div><label>Month</label><select id="dashMonthSel">${months.map(m=>`<option value="${m}" ${m===dashMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select></div>
+    <div><label>Search store</label><input type="search" id="dashSearch" placeholder="Store name / code…" value="${esc(dashQuery)}"></div>
+    <div><label>Circle</label><select id="dashCircleSel">${circles.map(c=>`<option ${c===dashCircle?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+    <div><label>Status</label><select id="dashStatusSel">${["All","Approved","Pending","Not Submitted","Rejected"].map(st=>`<option ${st===dashStatus?"selected":""}>${st}</option>`).join("")}</select></div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:normal">
+    <input type="checkbox" id="dashPendingChk" ${dashIncludePending?"checked":""} style="width:18px;height:18px">
+    Not Available report me pending submissions bhi shamil karo</label>
+  <div id="dashBody">${dashBodyHtml()}</div>
+  </div>`;
+}
+function bindSubmissionDash(){
+  const m=$("#dashMonthSel"); if(!m) return;
+  m.onchange=()=>{ dashMonth=m.value; updateDash(); };
+  $("#dashSearch").oninput=e=>{ dashQuery=e.target.value; updateDash(); };
+  $("#dashCircleSel").onchange=e=>{ dashCircle=e.target.value; updateDash(); };
+  $("#dashStatusSel").onchange=e=>{ dashStatus=e.target.value; updateDash(); };
+  $("#dashPendingChk").onchange=e=>{ dashIncludePending=e.target.checked; updateDash(); };
+}
+
 /* ---------- Dashboard ---------- */
 function adminDashHtml(){
   const months = [...new Set(approvedPhotos().map(p=>p.month))];
@@ -912,6 +1093,7 @@ function adminDashHtml(){
     <div class="stat"><b>${pendingSubmissions().length}</b><small>Pending submissions</small></div>
     <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
   </div>
+  ${submissionDashHtml()}
   ${submitLinkPanelHtml()}
   ${storagePanelHtml()}
   <div class="apanel"><h3>Quick actions</h3>
@@ -1267,7 +1449,7 @@ function render(scroll=true){
     else if(h==="#/admin/stores"){ app.innerHTML=adminStoresHtml(); bindAdminStores(); }
     else if(h==="#/admin/circles"){ app.innerHTML=adminCirclesHtml(); bindAdminCircles(); }
     else if(h==="#/admin/photos"){ app.innerHTML=adminPhotosHtml(); bindAdminPhotos(); }
-    else app.innerHTML=adminDashHtml();
+    else { app.innerHTML=adminDashHtml(); bindSubmissionDash(); }
   }
   else { app.innerHTML=galleryHtml(); bindGallery(); }
   if(scroll) window.scrollTo(0,0);
