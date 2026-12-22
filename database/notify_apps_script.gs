@@ -21,6 +21,7 @@
 
 var NAVY = "#0b2a4a";
 var GOLD = "#c9a227";
+var TABLE_HEAD = "#33475b"; /* dark slate-navy, as in user's reference table */
 
 function doPost(e) {
   try {
@@ -184,18 +185,22 @@ function signOff() {
 
 function table(headers, rows) {
   var th = headers.map(function (h) {
-    return "<th style=\"background:" + NAVY + ";color:#ffffff;padding:9px 12px;" +
-      "text-align:left;font-size:13px;border:1px solid " + NAVY + "\">" + esc(h) + "</th>";
+    return "<th align=\"center\" style=\"background:" + TABLE_HEAD + ";color:#ffffff;" +
+      "padding:8px 10px;text-align:center;font-weight:bold;font-size:13px;" +
+      "font-family:Arial,Helvetica,sans-serif;border:1px solid " + TABLE_HEAD + "\">" +
+      esc(h) + "</th>";
   }).join("");
   var trs = rows.map(function (row, i) {
-    var bg = i % 2 ? "background:#f4f6f9;" : "";
+    var bg = i % 2 ? "#f2f4f7" : "#ffffff";
     return "<tr>" + row.map(function (cell) {
-      return "<td style=\"" + bg + "padding:9px 12px;font-size:13px;" +
-        "border:1px solid #d5dbe3;vertical-align:top\">" + cell + "</td>";
+      return "<td align=\"center\" style=\"background:" + bg + ";padding:8px 10px;" +
+        "font-size:13px;font-family:Arial,Helvetica,sans-serif;color:#222;" +
+        "text-align:center;border:1px solid #cfd6de;vertical-align:middle\">" +
+        cell + "</td>";
     }).join("") + "</tr>";
   }).join("");
   return "<table cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;" +
-    "margin:0 0 16px;width:100%\">" +
+    "margin:0 0 16px;width:100%;font-family:Arial,Helvetica,sans-serif\">" +
     "<tr>" + th + "</tr>" + trs + "</table>";
 }
 
