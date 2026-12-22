@@ -41,9 +41,29 @@ Login opens the Admin Panel menu:
 Destructive actions ask for confirmation first. No extra SQL needed —
 existing RLS already allows the logged-in admin to write.
 
+## Store submissions (approval-gated)
+
+Run `database/03_submissions.sql` once in the SQL Editor. Then:
+
+- **Submit Photos** (public, no login): store user picks store + month,
+  fills the 28-item checklist (Manpower / Assets / Basic Hygiene /
+  Consumables, Available/Not Available + qty) and clicks one photo for
+  each of the 16 mandatory sections. Form photos are lightly resized in
+  the browser (max 1280px, JPEG) so phone photos don't fill storage;
+  admin direct uploads stay original quality.
+- Submission stays **pending** — nothing shows publicly until admin
+  approves in Admin Panel → **Pending Submissions** (badge count shown).
+  Approve makes checklist + photos live store-wise/month-wise and
+  replaces the previous approved submission for that store-month
+  (admin direct uploads are kept). Reject deletes its photos.
+- Store detail shows the approved checklist for the selected month
+  (✓/✗ + qty) and photos labelled by section.
+
 ## Access rules
 
-- Anyone with the link can view/search/filter.
-- Only the logged-in admin can upload/delete (enforced by RLS + storage
-  policies, not just hidden buttons).
+- Anyone with the link can view/search/filter approved photos only.
+- Anyone can submit the form, but only as pending (RLS forces
+  `status='pending'`; anon cannot approve/edit/delete).
+- Only the logged-in admin can upload directly, approve/reject and
+  delete (enforced by RLS + storage policies, not just hidden buttons).
 - Store-user logins can be added later without schema change.

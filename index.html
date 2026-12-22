@@ -100,6 +100,37 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .dd-item small{color:#5a6978;font-size:13px}
 .dd-item:hover,.dd-item.active{background:#fdf6e3;box-shadow:inset 3px 0 0 #e8b44a}
 .dd-empty{padding:12px 14px;color:#5a6978;font-size:14px}
+
+/* ---------- Submission form / checklist ---------- */
+.panel.wide{max-width:880px}
+.panel input[type=tel]{width:100%;padding:11px 14px;border:1px solid #c4d0dc;border-radius:10px;font-size:15px;background:#fff}
+.chkgroup{margin:22px 0 0}
+.chkgroup h3{color:#0d2b45;margin:0 0 8px;font-size:17px;border-bottom:2px solid #e8b44a;padding-bottom:6px}
+.chkrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #eef3f7}
+.chkrow .nm{flex:1;min-width:180px;font-size:15px}
+.chkrow .qty{width:74px;padding:7px 9px;border:1px solid #c4d0dc;border-radius:8px;font-size:14px}
+.tgl{border:1px solid #c4d0dc;background:#fff;color:#5a6978;border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13px}
+.tgl.on-yes{background:#17652c;border-color:#17652c;color:#fff;font-weight:bold}
+.tgl.on-no{background:#b3261e;border-color:#b3261e;color:#fff;font-weight:bold}
+.sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:12px}
+.seccard{border:2px dashed #9db4c8;border-radius:14px;padding:16px;text-align:center;cursor:pointer;background:#f7fafc;position:relative}
+.seccard:hover{border-color:#e8b44a}
+.seccard.done{border-style:solid;border-color:#17652c;background:#fff}
+.seccard img{width:100%;height:140px;object-fit:cover;border-radius:10px;display:block;margin:0 0 10px}
+.seccard b{color:#0d2b45;display:block;font-size:15px}
+.seccard small{color:#5a6978}
+.seccard .tick{position:absolute;top:10px;right:10px;background:#17652c;color:#fff;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.progbar{height:12px;background:#e1e9f0;border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.progbar i{display:block;height:100%;background:#e8b44a;border-radius:999px;transition:width .2s}
+.menubadge{background:#b3261e;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:bold;margin-left:6px}
+.chkview{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:0 0 26px}
+.chkcard{background:#fff;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(13,43,69,.08)}
+.chkcard h3{color:#0d2b45;margin:0 0 10px;font-size:16px;border-bottom:2px solid #e8b44a;padding-bottom:6px}
+.chkcard .it{display:flex;gap:8px;align-items:baseline;padding:5px 0;font-size:14px}
+.chkcard .ok{color:#17652c;font-weight:bold}
+.chkcard .no{color:#b3261e;font-weight:bold}
+.chkcard .qt{color:#5a6978}
+.flag{background:#fdecec;color:#8c1d1d;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:bold}
 @media(max-width:640px){header h1{font-size:28px}.cards,.grid{grid-template-columns:1fr}.tbl{font-size:13px}.topbar{position:static;justify-content:center;margin:0 0 14px}}
 </style></head><body>
 <header>
@@ -136,7 +167,7 @@ const FALLBACK = {"stores": [{"code": "IXR_DS_Ranchi", "name": "Ranchi", "circle
 const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
 const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-let stores = [], photos = [], user = null, justUpdated = null;
+let stores = [], photos = [], submissions = [], user = null, justUpdated = null;
 let selMonth = null, selCircle = "All", query = "";
 let lbList = [], lbIdx = 0;
 const $ = s => document.querySelector(s);
@@ -149,33 +180,40 @@ async function loadData(){
     stores = FALLBACK.stores.map(s=>({code:s.code,name:s.name,circle:s.circle}));
     photos = FALLBACK.stores.flatMap(s=>s.photos.map(([f,cap])=>({store_code:s.code,month:"2026-12",url:"img/"+s.code+"/"+f,caption:cap})));
   } else {
-    const [st, ph] = await Promise.all([
+    const {data:sess} = await sb.auth.getSession();
+    user = sess.session?.user || null;
+    const [st, ph, sub] = await Promise.all([
       sb.from("stores").select("*").order("circle").order("name"),
-      sb.from("photos").select("*, stores(code)").order("created_at")
+      sb.from("photos").select("*, stores(code)").order("created_at"),
+      sb.from("submissions").select("*, stores(code,name,circle)").order("created_at",{ascending:false})
     ]);
     if(st.error || ph.error) throw (st.error || ph.error);
     stores = st.data;
     photos = ph.data.map(p=>({...p, store_code:p.stores?.code}));
-    const {data} = await sb.auth.getSession();
-    user = data.session?.user || null;
+    // submissions table arrives with migration 03 — site keeps working before it
+    submissions = sub.error ? [] : sub.data.map(x=>({...x, store_code:x.stores?.code}));
   }
-  const months = [...new Set(photos.map(p=>p.month))].sort().reverse();
+  const months = [...new Set(approvedPhotos().map(p=>p.month))].sort().reverse();
   if(!selMonth || !months.includes(selMonth)) selMonth = months[0] || new Date().toISOString().slice(0,7);
 }
+/* Only approved photos are public. Pre-migration rows have no status. */
+const approvedPhotos = () => photos.filter(p=>!p.status || p.status==="approved");
+const pendingSubmissions = () => submissions.filter(x=>x.status==="pending");
 function monthsList(){
-  const ms = new Set(photos.map(p=>p.month));
+  const ms = new Set(approvedPhotos().map(p=>p.month));
   ms.add(new Date().toISOString().slice(0,7));
   return [...ms].sort().reverse();
 }
 function renderTopbar(){
+  const submitBtn = configured ? `<a class="btn gold" href="#/submit">📷 Submit Photos</a>` : "";
   $("#topbar").innerHTML = user
-    ? `<a class="btn gold" href="#/admin">⚙ Admin Panel</a><a class="btn ghost" href="#/upload">＋ Upload Photos</a><button class="btn ghost" onclick="logout()">Logout</button>`
-    : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : "");
+    ? `${submitBtn}<a class="btn gold" href="#/admin">⚙ Admin Panel${pendingSubmissions().length?` (${pendingSubmissions().length})`:""}</a><a class="btn ghost" href="#/upload">＋ Upload Photos</a><button class="btn ghost" onclick="logout()">Logout</button>`
+    : (configured ? `${submitBtn}<a class="btn ghost" href="#/login">Admin Login</a>` : "");
 }
 async function logout(){ await sb.auth.signOut(); user=null; location.hash="#/"; render(); }
 
 function controlsHtml(){
-  const inMonth = photos.filter(p=>p.month===selMonth);
+  const inMonth = approvedPhotos().filter(p=>p.month===selMonth);
   const circles = ["All", ...new Set(stores.filter(s=>inMonth.some(p=>p.store_code===s.code)).map(s=>s.circle))];
   if(selCircle!=="All" && !circles.includes(selCircle)) circles.push(selCircle);
   return `
@@ -194,7 +232,7 @@ function bindControls(onDetail){
   document.querySelectorAll("[data-circle]").forEach(b=>b.onclick=()=>{ selCircle=b.dataset.circle; toGallery(); });
 }
 function galleryHtml(){
-  const inMonth = photos.filter(p=>p.month===selMonth);
+  const inMonth = approvedPhotos().filter(p=>p.month===selMonth);
   const shown = stores.filter(s =>
     (selCircle==="All" || s.circle===selCircle) &&
     (s.name+" "+s.code).toLowerCase().includes(query.toLowerCase()) &&
@@ -217,17 +255,18 @@ function bindGallery(){ bindControls(false); }
 function storeHtml(code){
   const s = stores.find(x=>x.code===code);
   if(!s) return `<div class="empty"><h2>Store not found</h2><p><a class="backbtn" href="#/"><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>Back to stores</a></p></div>`;
-  const list = photos.filter(p=>p.store_code===code && p.month===selMonth);
+  const list = approvedPhotos().filter(p=>p.store_code===code && p.month===selMonth);
   lbList = list;
   $("#coverMonth").textContent = monthLabel(selMonth);
   return `
   <a class="backbtn" href="#/"><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>All stores</a>
   ${controlsHtml()}
   <h2>${esc(s.name)}</h2><p class="sub">${esc(s.code)} · ${esc(s.circle)} circle</p>
+  ${checklistViewHtml(code)}
   ${list.length ? `<div class="grid">${list.map((p,i)=>`
     <figure><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||s.name)}" loading="lazy" onclick="openLb(${i})">
     ${user && p.id ? `<button class="del" onclick="deletePhoto('${p.id}')">Delete</button>`:""}
-    <figcaption>${esc((p.caption||"").toUpperCase())}</figcaption></figure>`).join("")}</div>`
+    <figcaption>${esc((p.section||p.caption||"").toUpperCase())}</figcaption></figure>`).join("")}</div>`
   : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>${esc(s.name)} has no photographs for this month yet.</p></div>`}`;
 }
 async function deletePhoto(id){
@@ -248,7 +287,7 @@ async function deletePhoto(id){
   }catch(e){ toast(e.message || String(e), false); }
 }
 function openLb(i){ lbIdx=i; showLb(); $("#lb").style.display="flex"; }
-function showLb(){ const p=lbList[lbIdx]; $("#lbi").src=photoUrl(p); $("#lbc").textContent=p.caption||""; }
+function showLb(){ const p=lbList[lbIdx]; $("#lbi").src=photoUrl(p); $("#lbc").textContent=p.section||p.caption||""; }
 function stepLb(d){ lbIdx=(lbIdx+d+lbList.length)%lbList.length; showLb(); }
 function closeLb(){ $("#lb").style.display="none"; }
 document.addEventListener("keydown",e=>{ if($("#lb").style.display==="flex"){ if(e.key==="Escape")closeLb(); if(e.key==="ArrowRight")stepLb(1); if(e.key==="ArrowLeft")stepLb(-1);} });
@@ -320,7 +359,7 @@ function attachDropdown(input, getItems, onPick){
 
 let pendingFiles = [];
 function uploadHtml(){
-  const decImported = photos.some(p=>p.month==="2026-12");
+  const decImported = approvedPhotos().some(p=>p.month==="2026-12");
   return `<div class="panel"><h2>Upload Store Photos</h2>
   <p class="sub">Photos appear on the site immediately after upload, at original quality.</p>
   <label>Store</label>
@@ -395,7 +434,7 @@ function bindUpload(){
         const path=`${store.code}/${month}/${Date.now()}-${safe}`;
         const up=await sb.storage.from(BUCKET).upload(path,p.file,{contentType:p.file.type});
         if(up.error) throw up.error;
-        const ins=await sb.from("photos").insert({store_id:store.id,month,storage_path:path,caption:p.caption||null,uploaded_by:user.email});
+        const ins=await sb.from("photos").insert({store_id:store.id,month,storage_path:path,caption:p.caption||null,uploaded_by:user.email,status:"approved"});
         if(ins.error) throw ins.error;
         prog.value++;
       }
@@ -424,7 +463,7 @@ function bindUpload(){
           const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",upsert:true});
           if(up.error) throw up.error;
           const ins=await sb.from("photos").upsert(
-            {store_id:store.id,month:"2026-12",storage_path:path,caption:cap,uploaded_by:user.email},
+            {store_id:store.id,month:"2026-12",storage_path:path,caption:cap,uploaded_by:user.email,status:"approved"},
             {onConflict:"storage_path"});
           if(ins.error) throw ins.error;
           prog.value++;
@@ -436,6 +475,332 @@ function bindUpload(){
     }catch(e){ msg(e.message||String(e),false); $("#importBtn").disabled=false; }
   };
 }
+
+
+/* ================= Store submission form (approval-gated) =================
+   Public form, no login. Checklist (28 items) + 16 mandatory photo
+   sections. Submission stays 'pending' until admin approves.
+   Form photos are lightly resized in the browser (phone photos are
+   2-4 MB; resized ~150 KB keeps 1 GB storage for ~8 months).
+   Admin direct upload / Dec import stays ORIGINAL quality. */
+const CHECKLIST = [
+  { group:"Manpower Status", items:[["Store Manager",null],["Team Lead",null]] },
+  { group:"Assets Status", items:[
+    ["Ceiling Fan",2],["Cupboard",1],["Fire Extinguisher",1],["First Aid Kit",1],
+    ["Inverter Battery",2],["Inverter Trolly",1],["Inverter UPS",1],
+    ["Notice Board with Stand",1],["Office Table",1],["Plastic Chair",2],
+    ["PRINTER HP (M126A)",1],["Standard Racks",5],["Table",1],["Desktop",1],
+    ["Plastic Pallets",5],["Scanner",1],["WIFI",null],["CCTV",null]] },
+  { group:"Basic Hygiene", items:[["Washroom",null],["Sweeper",null],["Daily Cleaning",null]] },
+  { group:"Consumables", items:[
+    ["Inbound Diary",null],["Outbound Diary",null],["Stationary Items",null],
+    ["GST Board",null],["Stamp",null]] }
+];
+const PHOTO_SECTIONS = [
+  "Cupboard","Fire Extinguisher","First Aid Kit","Inverter Battery + UPS + Trolly",
+  "Notice Board with Stand","Desktop Area with Table Chair","Racks Area",
+  "Plastic Pallets Area","Stationary","Inbound Diary","Outbound Diary",
+  "S2W POD File","Move Order POD File","GST Board","Stamp",
+  "Full Store Image from Outside"
+];
+const slugify = t => t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+
+/* Light resize for FORM photos only: max 1280px, JPEG q0.8. */
+async function resizeFormPhoto(file){
+  try{
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    if(scale === 1 && file.size <= 160*1024) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.8));
+    return (blob && blob.size < file.size) ? blob : file;
+  }catch(e){ return file; }
+}
+
+let subCheck = {}, subFiles = {}, subSection = null;
+function submitHtml(){
+  subCheck = {}; subFiles = {};
+  CHECKLIST.forEach(g => g.items.forEach(([name,qty]) =>
+    subCheck[name] = { group:g.group, item:name, available:null, qty: qty ?? null }));
+  return `<div class="panel wide"><h2>📷 Submit Store Photos</h2>
+  <p class="sub">Fill the checklist and click a photo for every section. Your submission goes to admin for approval — after approval it appears store-wise and month-wise on this site.</p>
+  <label>Store</label>
+  <input type="text" id="sfStore" placeholder="Type store name or code…">
+  <div id="sfStoreInfo" class="sub" style="margin-top:8px"></div>
+  <div class="formrow">
+    <div><label>Month</label><input type="month" id="sfMonth" value="${new Date().toISOString().slice(0,7)}"></div>
+    <div><label>Your name</label><input type="text" id="sfName" placeholder="Submitted by"></div>
+    <div><label>Mobile number</label><input type="tel" id="sfMobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile"></div>
+  </div>
+  <h2 style="margin-top:28px;font-size:20px">Checklist <small class="sub" id="sfChkCount"></small></h2>
+  ${CHECKLIST.map(g=>`<div class="chkgroup"><h3>${esc(g.group)}</h3>
+    ${g.items.map(([name,qty])=>`<div class="chkrow">
+      <span class="nm">${esc(name)}${qty?` <small class="sub">(${qty})</small>`:""}</span>
+      ${qty!==null?`<input class="qty" type="number" min="0" value="${qty}" data-qty="${esc(name)}" title="Quantity available">`:""}
+      <button type="button" class="tgl" data-chk="${esc(name)}" data-val="yes">Available</button>
+      <button type="button" class="tgl" data-chk="${esc(name)}" data-val="no">Not Available</button>
+    </div>`).join("")}</div>`).join("")}
+  <h2 style="margin-top:28px;font-size:20px">Photos — all ${PHOTO_SECTIONS.length} mandatory</h2>
+  <p class="sub" id="sfPhotoCount"></p>
+  <div class="progbar"><i id="sfProg" style="width:0%"></i></div>
+  <input type="file" id="sfFile" accept="image/*" capture="environment" hidden>
+  <div class="sections">
+  ${PHOTO_SECTIONS.map(sec=>`<div class="seccard" data-sec="${esc(sec)}">
+      <b>${esc(sec)}</b><small>Tap to click / upload photo</small></div>`).join("")}
+  </div>
+  <progress id="sfUpProg"></progress>
+  <div class="msg" id="sfMsg"></div>
+  <p style="margin-top:22px"><button class="btn gold" id="sfSubmit" disabled>Submit for Approval</button>
+  <a class="btn ghost" href="#/">Back to gallery</a></p></div>`;
+}
+function bindSubmit(){
+  const storeIn = $("#sfStore"), info = $("#sfStoreInfo");
+  const syncStore = ()=>{
+    const s = stores.find(x=>x.code===storeIn.value.trim());
+    info.textContent = s ? `${s.name} · ${s.circle} circle` :
+      (storeIn.value.trim() ? "Pick your store from the list." : "");
+    refresh();
+  };
+  storeIn.addEventListener("input", syncStore);
+  attachDropdown(storeIn,
+    ()=>stores.map(s=>({value:s.code,label:s.code,sub:`${s.name} · ${s.circle}`,search:`${s.code} ${s.name} ${s.circle}`})),
+    ()=>syncStore());
+  ["sfMonth","sfName","sfMobile"].forEach(id=>$("#"+id).addEventListener("input", refresh));
+  document.querySelectorAll("[data-chk]").forEach(btn=>btn.onclick=()=>{
+    const name = btn.dataset.chk, yes = btn.dataset.val==="yes";
+    subCheck[name].available = yes;
+    document.querySelectorAll(`[data-chk="${CSS.escape(name)}"]`).forEach(b=>{
+      b.classList.toggle("on-yes", yes && b.dataset.val==="yes");
+      b.classList.toggle("on-no", !yes && b.dataset.val==="no");
+    });
+    refresh();
+  });
+  document.querySelectorAll("[data-qty]").forEach(inp=>inp.oninput=()=>{
+    subCheck[inp.dataset.qty].qty = inp.value==="" ? null : Math.max(0, parseInt(inp.value)||0);
+  });
+  const fileIn = $("#sfFile");
+  document.querySelectorAll(".seccard").forEach(card=>card.onclick=()=>{
+    subSection = card.dataset.sec; fileIn.value=""; fileIn.click();
+  });
+  fileIn.onchange = ()=>{
+    const f = fileIn.files[0];
+    if(!f || !subSection) return;
+    subFiles[subSection] = f;
+    const card = document.querySelector(`.seccard[data-sec="${CSS.escape(subSection)}"]`);
+    card.classList.add("done");
+    card.innerHTML = `<span class="tick">✓</span><img src="${URL.createObjectURL(f)}" alt="">
+      <b>${esc(subSection)}</b><small>${fmtKB(f.size)} · tap to retake</small>`;
+    refresh();
+  };
+  function refresh(){
+    const chkDone = Object.values(subCheck).filter(c=>c.available!==null).length;
+    const chkTotal = Object.keys(subCheck).length;
+    const phDone = Object.keys(subFiles).length;
+    $("#sfChkCount").textContent = `— ${chkDone}/${chkTotal} answered`;
+    $("#sfPhotoCount").textContent = `${phDone} of ${PHOTO_SECTIONS.length} photos added` +
+      (phDone<PHOTO_SECTIONS.length ? " — all sections are mandatory." : " — all done ✓");
+    $("#sfProg").style.width = (phDone/PHOTO_SECTIONS.length*100)+"%";
+    const store = stores.find(x=>x.code===storeIn.value.trim());
+    const ok = store && $("#sfMonth").value && $("#sfName").value.trim() &&
+      /^\d{10}$/.test($("#sfMobile").value.trim()) &&
+      chkDone===chkTotal && phDone===PHOTO_SECTIONS.length;
+    $("#sfSubmit").disabled = !ok;
+  }
+  refresh();
+  const msg=(t,ok)=>{const m=$("#sfMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
+  $("#sfSubmit").onclick = async ()=>{
+    const store = stores.find(x=>x.code===storeIn.value.trim());
+    const month = $("#sfMonth").value, name = $("#sfName").value.trim(),
+          mobile = $("#sfMobile").value.trim();
+    const submissionId = crypto.randomUUID();
+    $("#sfSubmit").disabled = true;
+    const prog = $("#sfUpProg"); prog.style.display="block";
+    prog.max = PHOTO_SECTIONS.length; prog.value = 0;
+    try{
+      const rows = [];
+      for(const sec of PHOTO_SECTIONS){
+        const blob = await resizeFormPhoto(subFiles[sec]);
+        const path = `submissions/${store.code}/${month}/${submissionId}/${slugify(sec)}.jpg`;
+        const up = await sb.storage.from(BUCKET).upload(path, blob, {contentType:"image/jpeg"});
+        if(up.error) throw up.error;
+        rows.push({ store_id:store.id, month, storage_path:path, caption:sec,
+          section:sec, submission_id:submissionId, status:"pending",
+          uploaded_by:`${name} (${mobile})` });
+        prog.value++;
+      }
+      const checklist = Object.values(subCheck).map(c=>({
+        group:c.group, item:c.item, available:c.available,
+        qty: c.available ? c.qty : (c.qty===null ? null : 0) }));
+      let r = await sb.from("submissions").insert({
+        id:submissionId, store_id:store.id, month, submitted_by:name,
+        mobile, checklist, status:"pending" });
+      if(r.error) throw r.error;
+      r = await sb.from("photos").insert(rows);
+      if(r.error) throw r.error;
+      msg(`Submitted ✓ ${store.name} (${store.circle}) for ${monthLabel(month)} sent for approval. After admin approval it will appear on this site.`, true);
+      window.scrollTo(0,0);
+    }catch(e){
+      msg("Submit failed: "+(e.message||String(e))+" — please try again.", false);
+      $("#sfSubmit").disabled = false;
+    }
+  };
+}
+
+/* Approved checklist on store detail (hidden when none, e.g. Dec import). */
+function checklistViewHtml(code){
+  const s = stores.find(x=>x.code===code);
+  if(!s) return "";
+  const sub = submissions
+    .filter(x=>x.store_code===code && x.month===selMonth && x.status==="approved")
+    .sort((a,b)=>String(b.reviewed_at||b.created_at).localeCompare(String(a.reviewed_at||a.created_at)))[0];
+  if(!sub || !Array.isArray(sub.checklist) || !sub.checklist.length) return "";
+  return `<h2 style="font-size:20px">Store Checklist — ${monthLabel(selMonth)}</h2>
+  <p class="sub">Submitted by ${esc(sub.submitted_by||"")} · approved by admin</p>
+  <div class="chkview">${CHECKLIST.map(g=>{
+    const items = sub.checklist.filter(c=>c.group===g.group);
+    if(!items.length) return "";
+    return `<div class="chkcard"><h3>${esc(g.group)}</h3>
+      ${items.map(c=>`<div class="it"><span class="${c.available?"ok":"no"}">${c.available?"✓":"✗"}</span>
+        <span>${esc(c.item)}</span>${c.qty!==null && c.qty!==undefined?`<span class="qt">× ${esc(c.qty)}</span>`:""}</div>`).join("")}
+    </div>`; }).join("")}</div>`;
+}
+
+/* ================= Admin: Pending Submissions ================= */
+function submissionFlags(sub){
+  const flags = [];
+  if(submissions.some(x=>x.id!==sub.id && x.store_code===sub.store_code &&
+      x.month===sub.month && x.status==="pending"))
+    flags.push("Duplicate pending");
+  if(submissions.some(x=>x.id!==sub.id && x.store_code===sub.store_code &&
+      x.month===sub.month && x.status==="approved"))
+    flags.push("Will replace approved");
+  return flags;
+}
+function adminSubmissionsHtml(){
+  const pending = pendingSubmissions();
+  const reviewed = submissions.filter(x=>x.status!=="pending").slice(0,10);
+  const row = x=>{ const st = stores.find(s=>s.code===x.store_code);
+    return `<tr><td><b>${esc(st?.name||x.store_code||"")}</b><br><small>${esc(x.store_code||"")} · ${esc(st?.circle||"")}</small></td>
+    <td>${monthLabel(x.month)}</td>
+    <td>${esc(x.submitted_by)}<br><small>${esc(x.mobile)}</small></td>
+    <td>${esc(String(x.created_at||"").slice(0,10))}</td>
+    <td>${x.status==="pending"
+      ? submissionFlags(x).map(f=>`<span class="flag">${esc(f)}</span>`).join(" ")
+      : esc(x.status)}</td>
+    <td><a class="btn sm plain" href="#/admin/submissions/${encodeURIComponent(x.id)}">${x.status==="pending"?"Review":"View"}</a></td></tr>`; };
+  return adminShell("submissions", `
+  <div class="apanel"><h3>📥 Pending Submissions (${pending.length})</h3>
+    <p class="sub">Store users submit checklist + photos from the Submit Photos form. Approve to make it live store-wise and month-wise; reject deletes its photos.</p>
+    ${pending.length ? `<div style="overflow-x:auto"><table class="tbl">
+      <tr><th>Store</th><th>Month</th><th>Submitted by</th><th>Date</th><th>Flags</th><th></th></tr>
+      ${pending.map(row).join("")}</table></div>`
+    : `<p class="sub">No pending submissions. New form submissions will appear here.</p>`}
+  </div>
+  ${reviewed.length ? `<div class="apanel"><h3>Recently reviewed</h3>
+    <div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Store</th><th>Month</th><th>Submitted by</th><th>Date</th><th>Status</th><th></th></tr>
+    ${reviewed.map(row).join("")}</table></div></div>` : ""}`);
+}
+function adminSubmissionReviewHtml(id){
+  const sub = submissions.find(x=>x.id===id);
+  if(!sub) return adminShell("submissions",
+    `<div class="apanel"><h3>Submission not found</h3><p class="sub"><a href="#/admin/submissions">Back to Pending Submissions</a></p></div>`);
+  const st = stores.find(s=>s.code===sub.store_code);
+  const mine = photos.filter(p=>p.submission_id===sub.id);
+  const bySection = {};
+  mine.forEach(p=> bySection[p.section||p.caption||""] = p);
+  const missing = PHOTO_SECTIONS.filter(sec=>!bySection[sec]);
+  return adminShell("submissions", `
+  <div class="apanel"><h3>${esc(st?.name||sub.store_code||"")} — ${monthLabel(sub.month)}</h3>
+    <p class="sub">${esc(sub.store_code||"")} · ${esc(st?.circle||"")} circle · Submitted by
+      <b>${esc(sub.submitted_by)}</b> (${esc(sub.mobile)}) · ${esc(String(sub.created_at||"").slice(0,10))}
+      · Status: <b>${esc(sub.status)}</b>
+      ${submissionFlags(sub).map(f=>`<span class="flag">${esc(f)}</span>`).join(" ")}</p>
+    <p class="rowbtns"><a class="btn sm plain" href="#/admin/submissions">← All submissions</a>
+    ${sub.status==="pending" ? `
+      <button class="btn sm gold" onclick="approveSubmission('${sub.id}')">✓ Approve — make live</button>
+      <button class="btn sm danger" onclick="rejectSubmission('${sub.id}')">✗ Reject — delete photos</button>` : ""}
+    </p>
+    ${missing.length ? `<p class="sub" style="color:#b3261e"><b>Missing photos:</b> ${missing.map(esc).join(", ")}</p>` : ""}
+  </div>
+  <div class="chkview">${CHECKLIST.map(g=>{
+    const items = (sub.checklist||[]).filter(c=>c.group===g.group);
+    if(!items.length) return "";
+    return `<div class="chkcard"><h3>${esc(g.group)}</h3>
+      ${items.map(c=>`<div class="it"><span class="${c.available?"ok":"no"}">${c.available?"✓":"✗"}</span>
+        <span>${esc(c.item)}</span>${c.qty!==null && c.qty!==undefined?`<span class="qt">× ${esc(c.qty)}</span>`:""}</div>`).join("")}
+    </div>`; }).join("")}</div>
+  <div class="apanel"><h3>Photos (${mine.length}/${PHOTO_SECTIONS.length})</h3>
+    <div class="pgrid">${PHOTO_SECTIONS.map(sec=>{ const p = bySection[sec];
+      return p ? `<div class="pcard"><img src="${esc(photoUrl(p))}" alt="${esc(sec)}" loading="lazy">
+        <div class="pc"><small><b>${esc(sec)}</b></small></div></div>`
+      : `<div class="pcard"><div class="pc"><small><b>${esc(sec)}</b><br>Missing</small></div></div>`;
+    }).join("")}</div></div>`);
+}
+async function removeSubmissionPhotos(sub){
+  const mine = photos.filter(p=>p.submission_id===sub.id);
+  const paths = mine.map(p=>p.storage_path).filter(Boolean);
+  for(let i=0;i<paths.length;i+=100){
+    const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+    if(error) throw error;
+  }
+  if(mine.length){
+    const {error} = await sb.from("photos").delete().eq("submission_id", sub.id);
+    if(error) throw error;
+  }
+  return mine.length;
+}
+async function approveSubmission(id){
+  const sub = submissions.find(x=>x.id===id);
+  if(!sub) return;
+  const st = stores.find(s=>s.code===sub.store_code);
+  const prev = submissions.filter(x=>x.id!==id && x.store_code===sub.store_code &&
+    x.month===sub.month && x.status==="approved");
+  const ok = await confirmModal("Approve this submission?",
+    `${st?.name||sub.store_code} checklist + photos for ${monthLabel(sub.month)} will go live on the site.` +
+    (prev.length ? ` The previous approved submission for this store-month will be replaced and its photos deleted. Admin direct uploads stay.` : ""),
+    "Approve");
+  if(!ok) return;
+  try{
+    let r = await sb.from("photos").update({status:"approved"}).eq("submission_id", id);
+    if(r.error) throw r.error;
+    r = await sb.from("submissions")
+      .update({status:"approved", reviewed_at:new Date().toISOString()}).eq("id", id);
+    if(r.error) throw r.error;
+    for(const old of prev){
+      await removeSubmissionPhotos(old);
+      await sb.from("submissions")
+        .update({status:"rejected", reviewed_at:new Date().toISOString()}).eq("id", old.id);
+    }
+    justUpdated = sub.store_code; selMonth = sub.month;
+    await loadData();
+    location.hash = "#/admin/submissions"; render();
+    toast(`Approved ✓ ${st?.name||sub.store_code} is live for ${monthLabel(sub.month)}.`);
+  }catch(e){ toast(e.message || String(e), false); }
+}
+async function rejectSubmission(id){
+  const sub = submissions.find(x=>x.id===id);
+  if(!sub) return;
+  const st = stores.find(s=>s.code===sub.store_code);
+  const count = photos.filter(p=>p.submission_id===id).length;
+  const ok = await confirmModal("Reject this submission?",
+    `${st?.name||sub.store_code} submission for ${monthLabel(sub.month)} by ${sub.submitted_by} will be rejected and its ${count} photo(s) permanently deleted from storage.`,
+    "Reject");
+  if(!ok) return;
+  try{
+    await removeSubmissionPhotos(sub);
+    const {error} = await sb.from("submissions")
+      .update({status:"rejected", reviewed_at:new Date().toISOString()}).eq("id", id);
+    if(error) throw error;
+    await loadData();
+    location.hash = "#/admin/submissions"; render();
+    toast(`Rejected — ${st?.name||sub.store_code} submission and ${count} photo(s) deleted.`);
+  }catch(e){ toast(e.message || String(e), false); }
+}
+
 
 /* ================= Admin panel ================= */
 let adminStoreQuery = "", adminPhotoStore = "All", adminPhotoMonth = "All", adminPhotoQuery = "";
@@ -479,6 +844,7 @@ function adminShell(active, content){
     ${item("#/upload","＋ Upload Photos","upload")}
     ${item("#/admin/stores","🏬 Manage Stores","stores")}
     ${item("#/admin/circles","⭕ Circles","circles")}
+    ${item("#/admin/submissions",`📥 Pending Submissions${pendingSubmissions().length?`<span class="menubadge">${pendingSubmissions().length}</span>`:""}`,"submissions")}
     ${item("#/admin/photos","🖼 Photos / Delete","photos")}
     <span class="sp"></span>
     <a href="#/">👁 View Gallery</a>
@@ -506,15 +872,16 @@ function storagePanelHtml(){
 
 /* ---------- Dashboard ---------- */
 function adminDashHtml(){
-  const months = [...new Set(photos.map(p=>p.month))];
-  const recent = [...photos].filter(p=>p.created_at)
+  const months = [...new Set(approvedPhotos().map(p=>p.month))];
+  const recent = [...approvedPhotos()].filter(p=>p.created_at)
     .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,10);
   const storeName = code => stores.find(s=>s.code===code)?.name || code || "";
   return adminShell("dash", `
   <div class="statgrid">
     <div class="stat"><b>${stores.length}</b><small>Stores</small></div>
     <div class="stat"><b>${allCircles().length}</b><small>Circles</small></div>
-    <div class="stat"><b>${photos.length}</b><small>Total photos</small></div>
+    <div class="stat"><b>${approvedPhotos().length}</b><small>Total photos (live)</small></div>
+    <div class="stat"><b>${pendingSubmissions().length}</b><small>Pending submissions</small></div>
     <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
   </div>
   ${storagePanelHtml()}
@@ -538,7 +905,7 @@ function adminDashHtml(){
 
 /* ---------- Manage Stores ---------- */
 function storePhotoCounts(store){
-  const mine = photos.filter(p=>p.store_code===store.code);
+  const mine = approvedPhotos().filter(p=>p.store_code===store.code);
   const byMonth = {};
   mine.forEach(p=> byMonth[p.month] = (byMonth[p.month]||0)+1);
   return { total: mine.length, byMonth };
@@ -650,7 +1017,7 @@ async function deleteStore(id){
 function adminCirclesHtml(){
   const rows = allCircles().map(c=>{
     const inCircle = stores.filter(s=>s.circle===c);
-    const photoCount = photos.filter(p=>inCircle.some(s=>s.code===p.store_code)).length;
+    const photoCount = approvedPhotos().filter(p=>inCircle.some(s=>s.code===p.store_code)).length;
     return { c, stores: inCircle, photoCount };
   });
   return adminShell("circles", `
@@ -716,14 +1083,14 @@ async function deleteCircle(name){
 
 /* ---------- Manage Photos / Delete ---------- */
 function adminPhotosHtml(){
-  const months = [...new Set(photos.map(p=>p.month))].sort().reverse();
+  const months = [...new Set(approvedPhotos().map(p=>p.month))].sort().reverse();
   const q = adminPhotoQuery.toLowerCase();
-  const shown = photos.filter(p =>
+  const shown = approvedPhotos().filter(p =>
     (adminPhotoStore==="All" || p.store_code===adminPhotoStore) &&
     (adminPhotoMonth==="All" || p.month===adminPhotoMonth) &&
     ((p.caption||"")+" "+(p.store_code||"")).toLowerCase().includes(q));
   const bulkCount = (adminPhotoStore!=="All" && adminPhotoMonth!=="All")
-    ? photos.filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth).length : 0;
+    ? approvedPhotos().filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth).length : 0;
   const storeName = code => stores.find(s=>s.code===code)?.name || code || "";
   return adminShell("photos", `
   <div class="apanel"><h3>Photos / Delete</h3>
@@ -791,7 +1158,7 @@ async function adminDeletePhoto(id){
 }
 async function bulkDeletePhotos(){
   const store = stores.find(s=>s.code===adminPhotoStore);
-  const mine = photos.filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth);
+  const mine = approvedPhotos().filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth);
   if(!store || !mine.length) return;
   const ok = await confirmModal(`Delete ${mine.length} photo(s)?`,
     `All ${mine.length} photo(s) of ${store.name} for ${monthLabel(adminPhotoMonth)} will be permanently deleted from the database and storage. The store itself stays. This cannot be undone.`,
@@ -804,7 +1171,7 @@ async function bulkDeletePhotos(){
       if(error) throw error;
     }
     const {error} = await sb.from("photos").delete()
-      .eq("store_id", store.id).eq("month", adminPhotoMonth);
+      .in("id", mine.map(p=>p.id));
     if(error) throw error;
     await loadData(); render(false);
     toast(`Deleted ${mine.length} photo(s) — ${store.name}, ${monthLabel(adminPhotoMonth)}.`);
@@ -816,11 +1183,14 @@ function render(scroll=true){
   const h=location.hash||"#/";
   const app=$("#app");
   if(h.startsWith("#/store/")){ app.innerHTML=storeHtml(decodeURIComponent(h.slice(8))); bindControls(true); }
+  else if(h==="#/submit"){ app.innerHTML=submitHtml(); bindSubmit(); }
   else if(h==="#/login"){ if(user){location.hash="#/admin";return;} app.innerHTML=loginHtml(); bindLogin(); }
   else if(h==="#/upload"){ if(!user){location.hash="#/login";return;} app.innerHTML=adminShell("upload",uploadHtml()); bindUpload(); }
   else if(h==="#/admin" || h.startsWith("#/admin/")){
     if(!user){location.hash="#/login";return;}
-    if(h==="#/admin/stores"){ app.innerHTML=adminStoresHtml(); bindAdminStores(); }
+    if(h==="#/admin/submissions"){ app.innerHTML=adminSubmissionsHtml(); }
+    else if(h.startsWith("#/admin/submissions/")){ app.innerHTML=adminSubmissionReviewHtml(decodeURIComponent(h.slice(20))); }
+    else if(h==="#/admin/stores"){ app.innerHTML=adminStoresHtml(); bindAdminStores(); }
     else if(h==="#/admin/circles"){ app.innerHTML=adminCirclesHtml(); bindAdminCircles(); }
     else if(h==="#/admin/photos"){ app.innerHTML=adminPhotosHtml(); bindAdminPhotos(); }
     else app.innerHTML=adminDashHtml();
