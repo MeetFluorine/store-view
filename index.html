@@ -1223,7 +1223,7 @@ function pickedCircles(prefix){
 }
 function adminUsersHtml(){
   return adminShell("users", `
-  <div class="apanel"><h3>👥 Create Circle Head / AM ID</h3>
+  <div class="apanel"><h3>👥 Create User ID (Admin / Circle Head / AM)</h3>
     <p class="sub">ID banne par ek temporary password dikhega — wo CH/AM ko bhej dena, first login ke baad wo <b>Change Password</b> se apna password set kar lenge. CH/AM ko sirf unke assigned circles dikhenge.</p>
     <div class="formrow">
       <div><label>Name</label><input type="text" id="nuName" placeholder="Full name"></div>
@@ -1232,8 +1232,9 @@ function adminUsersHtml(){
         <option value="circle_head">Circle Head</option><option value="am">AM</option>
         <option value="admin">Admin</option></select></div>
     </div>
-    <label>Assigned circles</label>
-    ${circleChecksHtml("nu",[])}
+    <div id="nuCirclesWrap"><label>Assigned circles</label>
+    ${circleChecksHtml("nu",[])}</div>
+    <p class="sub" id="nuAdminNote" style="display:none">Admin sees all circles — assigned circles select karne ki zaroorat nahi.</p>
     <div class="msg" id="nuMsg"></div>
     ${createdUserInfo?`<div class="scopebanner"><b>ID created:</b> ${esc(createdUserInfo.email)} (${roleLabel(createdUserInfo.role)})<br>
       Temporary password: <b id="nuTempPass">${esc(createdUserInfo.password)}</b>
@@ -1261,6 +1262,11 @@ function adminUsersHtml(){
   </div>`);
 }
 function bindAdminUsers(){
+  const roleSel=$("#nuRole");
+  if(roleSel){ const sync=()=>{ const adm=roleSel.value==="admin";
+    const w=$("#nuCirclesWrap"), n=$("#nuAdminNote");
+    if(w) w.style.display=adm?"none":""; if(n) n.style.display=adm?"":"none"; };
+    roleSel.onchange=sync; sync(); }
   const btn=$("#nuCreate"); if(!btn) return;
   btn.onclick=async()=>{
     const name=$("#nuName").value.trim(), email=$("#nuEmail").value.trim().toLowerCase(),
