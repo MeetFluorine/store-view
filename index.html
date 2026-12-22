@@ -67,6 +67,19 @@ progress{width:100%;height:14px;margin-top:14px;display:none}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:0 0 24px}
 .stat{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(13,43,69,.08)}
 .stat b{font-size:32px;color:#0d2b45;display:block}.stat small{color:#5a6978;font-size:14px}
+.dashcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:16px 0}
+.dashcard{background:#f4f7fb;border:1px solid #dbe4ec;border-radius:14px;padding:16px;text-align:center}
+.dashcard b{font-size:30px;color:#0d2b45;display:block}.dashcard small{color:#5a6978;font-size:13px}
+.dashcard.gold{background:#fdf6e3;border-color:#e8b44a}.dashcard.green{background:#eaf6ee;border-color:#9fd3ae}
+.dashcard.red{background:#fdeceb;border-color:#e5b4b0}.dashcard.amber{background:#fff4e0;border-color:#f0cf8f}
+a.dashcard{text-decoration:none}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:bold;white-space:nowrap}
+.chip.Approved{background:#eaf6ee;color:#17652c}.chip.Pending{background:#fff4e0;color:#8a5a00}
+.chip.Rejected{background:#fdeceb;color:#b3261e}.chip.NotSubmitted{background:#eef3f7;color:#5a6978}
+.nabar{height:10px;background:#eef3f7;border-radius:999px;overflow:hidden;min-width:90px}
+.nabar i{display:block;height:100%;background:#b3261e}
+tr.naclick{cursor:pointer}tr.naclick:hover{background:#f7fafc}tr.nasel{background:#fdf6e3}
+
 .apanel{background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 10px rgba(13,43,69,.08);margin:0 0 22px}
 .apanel h3{color:#0d2b45;margin:0 0 6px;font-size:19px}
 .apanel label{display:block;font-weight:bold;color:#0d2b45;margin:14px 0 6px;font-size:14px}
@@ -146,6 +159,19 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .chkcard .qt{color:#5a6978}
 .flag{background:#fdecec;color:#8c1d1d;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:bold}
 @media(max-width:640px){header h1{font-size:28px}.cards,.grid{grid-template-columns:1fr}.tbl{font-size:13px}.topbar{position:static;justify-content:center;margin:0 0 14px}}
+
+.revbtns{display:flex;gap:8px;margin:8px 0}
+.revbtns button{flex:1;border:1px solid #c4d0dc;background:#fff;border-radius:999px;padding:8px;cursor:pointer;font-size:13px}
+.revbtns button.on-approve{background:#17652c;border-color:#17652c;color:#fff;font-weight:bold}
+.revbtns button.on-retake{background:#b45309;border-color:#b45309;color:#fff;font-weight:bold}
+.pcard.retake{outline:3px solid #b45309;outline-offset:-3px}
+.pcard.approvedcard{outline:3px solid #17652c;outline-offset:-3px}
+.revremark{width:100%;padding:8px;border:1px solid #e5c07b;border-radius:8px;font-size:13px;box-sizing:border-box}
+.chkflag{display:flex;gap:6px;align-items:center;font-size:12px;color:#b45309;cursor:pointer;white-space:nowrap}
+.circlechecks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.circlechecks label{display:flex;gap:6px;align-items:center;border:1px solid #c4d0dc;border-radius:999px;padding:6px 12px;font-weight:normal;cursor:pointer}
+.reviewbar{position:sticky;bottom:0;background:#0b2a4a;color:#fff;border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 -4px 18px rgba(0,0,0,.25);z-index:5}
+.scopebanner{background:#fdf6e3;border:1px solid #e5c07b;border-radius:12px;padding:12px 16px;margin:0 0 16px}
 </style></head><body>
 <header>
   <div class="topbar" id="topbar"></div>
@@ -175,6 +201,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 const SUPABASE_URL = "https://wrqiauoxcoivplnfvhhx.supabase.co";       // e.g. "https://abcd1234.supabase.co"
 const SUPABASE_ANON_KEY = "sb_publishable_WbQ4nj9gkIviva9rny4izQ_tghWAGcz";  // anon / publishable key (safe in frontend)
 const BUCKET = "store-photos";
+/* Email notifications: paste the Google Apps Script Web App URL here
+   (see database/notify_apps_script.gs). Empty = notifications skipped. */
+const NOTIFY_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyD9Gbs6yu0UQTESylXEUcRvNtWsC1w6wzxQWi1JM0TjQogdmqtb-z4H7Hs8fgZ5iXV/exec";
 /* ============================================================ */
 
 const FALLBACK = {"stores": [{"code": "IXR_DS_Ranchi", "name": "Ranchi", "circle": "BHJ", "photos": [["01.jpg", "Stock Area \u2013 Pallet Storage"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Work Desk & Notice Board"], ["04.jpg", "Stock Area \u2013 Pallet Storage"], ["05.jpg", "Rack Storage \u2013 Store Overview"], ["06.jpg", "Work Desk & Notice Board"], ["07.jpg", "Store Identification Board"], ["08.jpg", "Notice Board \u2013 Shadowfax"]]}, {"code": "BTE_DS_Bharatpur", "name": "Bharatpur", "circle": "RAJ", "photos": [["01.jpg", "Store Overview \u2013 Racks & Work Desk"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Stock Register"], ["04.jpg", "Stock Register"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["07.jpg", "Fire Extinguisher"], ["08.jpg", "Store Overview \u2013 Racks & Work Desk"]]}, {"code": "Jai_DS_KarniVihar", "name": "Karni Vihar", "circle": "RAJ", "photos": [["01.jpg", "Cable Stock Storage"], ["02.jpg", "Fire Extinguisher"], ["03.jpg", "Store Overview \u2013 Stock Area"], ["04.jpg", "Outward Register"], ["05.jpg", "Stock Register"], ["06.jpg", "Visitors Register"], ["07.jpg", "Stock Register"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Cable Stock Storage"], ["10.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["11.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["12.jpg", "Store Identification Board"]]}, {"code": "Jai_DS_Muralipura", "name": "Muralipura", "circle": "RAJ", "photos": [["01.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Notice Board"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Cable & Stock Storage"], ["06.jpg", "Office File \u2013 Records"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Stock Register"], ["09.jpg", "S2W Outward Register"], ["10.jpg", "Stock Register"], ["11.jpg", "Faulty / SRN Device Storage"]]}, {"code": "Jai_DS_ShastriNagar", "name": "Shastri Nagar", "circle": "RAJ", "photos": [["01.jpg", "Engineer Register"], ["02.jpg", "Notice Board"], ["03.jpg", "Fire Extinguisher"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Stock Storage \u2013 Cartons"], ["06.jpg", "Cable & Stock Storage"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Inward Register"], ["10.jpg", "Work Desk & Identification Board"], ["11.jpg", "Visitor's Register"], ["12.jpg", "Cable Stock Storage"], ["13.jpg", "Store Identification Board"], ["14.jpg", "Office Files \u2013 Records"], ["15.jpg", "Outward Register"], ["16.jpg", "Accessories Storage"]]}, {"code": "JDP_DS_MahaveerNagar", "name": "Jodhpur", "circle": "RAJ", "photos": [["01.jpg", "Stock Storage \u2013 Cartons"], ["02.jpg", "Stock Storage \u2013 Cartons"], ["03.jpg", "Rack Storage \u2013 Store Overview"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Stock Storage \u2013 Cartons"], ["07.jpg", "Stock Storage \u2013 Cartons"], ["08.jpg", "Store Identification Board"], ["09.jpg", "Notice Board"], ["10.jpg", "Stock Register"], ["11.jpg", "Outward Register"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Stock Register"], ["14.jpg", "Stock Register"], ["15.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "KOT_DS_Kota", "name": "Kota", "circle": "RAJ", "photos": [["01.jpg", "Work Desk \u2013 Store Office"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Stock Storage \u2013 Cartons"], ["04.jpg", "Notice Board"], ["05.jpg", "Store Identification Board"], ["06.jpg", "Store Area \u2013 Stock Storage"], ["07.jpg", "Cable Stock Storage"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Store Access Notice"]]}, {"code": "PTRD_DS_Bhiwadi", "name": "Bhiwadi", "circle": "RAJ", "photos": [["01.jpg", "Store Entrance & Notice Board"], ["02.jpg", "Store Overview \u2013 Work Area"], ["03.jpg", "Store Identification Board"], ["04.jpg", "Rack & Cable Stock Storage"], ["05.jpg", "Cable Stock Storage"], ["06.jpg", "Cable Stock Storage"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Work Desk \u2013 Store Office"], ["11.jpg", "Rack Storage \u2013 Store Overview"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Cable Stock Storage"], ["14.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "JHS_DS_Jhansi", "name": "Jhansi", "circle": "UPE", "photos": [["01.jpg", "Notice Board"], ["02.jpg", "Registers \u2013 Records"], ["03.jpg", "Office Files \u2013 Records"], ["04.jpg", "CCTV Monitoring"], ["05.jpg", "Notice Board \u2013 Circulars"], ["06.jpg", "Store Overview \u2013 Work Area"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Rack Storage \u2013 Stock Details"], ["11.jpg", "Cable & Stock Storage"], ["12.jpg", "Store Identification Board"], ["13.jpg", "Work Desk \u2013 Store Office"]]}]};
@@ -182,6 +211,35 @@ const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
 const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 let stores = [], photos = [], submissions = [], user = null, justUpdated = null;
+let profile = null, profiles = [], profileState = "legacy"; // legacy = profiles table not yet created
+const isAdmin = () => profileState === "legacy" || profile?.role === "admin";
+const myCircles = () => isAdmin() ? null : (profile?.circles || []);
+const scopedStores = () => { const c = myCircles(); return c ? stores.filter(s=>c.includes(s.circle)) : stores; };
+const roleLabel = r => r==="admin" ? "Admin" : r==="circle_head" ? "Circle Head" : r==="am" ? "AM" : (r||"");
+const contactOf = sub => sub?.submitter_email || sub?.mobile || "";
+const siteLink = hash => location.origin + location.pathname + hash;
+/* Mail routing: TO = circle's Circle Head(s), CC = AM(s) + Admin(s).
+   Jab tak CH/AM IDs nahi bani, sab mail Admin ko hi jayega. */
+async function managerRouting(circle){
+  let rows = [];
+  try{
+    const {data,error} = await sb.rpc("get_notify_recipients",{p_circle:circle});
+    if(!error && Array.isArray(data)) rows = data;
+  }catch(e){}
+  if(!rows.length) rows = profiles
+    .filter(x=>x.active!==false && (x.role==="admin" || (x.circles||[]).includes(circle)))
+    .map(x=>({email:x.email, role:x.role}));
+  const by = role => [...new Set(rows.filter(r=>r.role===role).map(r=>r.email).filter(Boolean))];
+  const ch = by("circle_head"), am = by("am"), admin = by("admin");
+  const to = ch.length ? ch : admin;
+  const cc = [...new Set([...am, ...admin])].filter(e=>!to.includes(e));
+  return {to, cc, all:[...new Set([...ch, ...am, ...admin])]};
+}
+async function notify(payload){
+  if(!NOTIFY_WEBHOOK_URL) return;
+  try{ await fetch(NOTIFY_WEBHOOK_URL,{method:"POST",mode:"no-cors",
+    headers:{"Content-Type":"text/plain"},body:JSON.stringify(payload)}); }catch(e){}
+}
 let selMonth = null, selCircle = "All", query = "";
 let lbList = [], lbIdx = 0;
 const $ = s => document.querySelector(s);
@@ -204,17 +262,28 @@ async function loadData(){
            : Promise.resolve({data:[], error:null})
     ]);
     if(st.error || ph.error) throw (st.error || ph.error);
+    profile = null; profiles = []; profileState = user ? "legacy" : "legacy";
+    if(user){
+      const pr = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      if(!pr.error){ profile = pr.data || null; profileState = pr.data ? "ok" : "none";
+        if(profile && profile.active === false) profileState = "inactive";
+        if(isAdmin()){ const all = await sb.from("profiles").select("*").order("role").order("name");
+          profiles = all.error ? [] : all.data; }
+      }
+    }
     stores = st.data;
     photos = ph.data.map(p=>({...p, store_code:p.stores?.code}));
     // submissions table arrives with migration 03 — site keeps working before it
     submissions = sub.error ? [] : sub.data.map(x=>({...x, store_code:x.stores?.code}));
+    const _mc = myCircles();
+    if(_mc) submissions = submissions.filter(x=>_mc.includes(x.stores?.circle));
   }
   const months = [...new Set(approvedPhotos().map(p=>p.month))].sort().reverse();
   if(!selMonth || !months.includes(selMonth)) selMonth = months[0] || new Date().toISOString().slice(0,7);
 }
 /* Only approved photos are public. Pre-migration rows have no status. */
 const approvedPhotos = () => photos.filter(p=>!p.status || p.status==="approved");
-const pendingSubmissions = () => submissions.filter(x=>x.status==="pending");
+const pendingSubmissions = () => submissions.filter(x=>x.status==="pending" || x.status==="retake_pending");
 function monthsList(){
   const ms = new Set(approvedPhotos().map(p=>p.month));
   ms.add(new Date().toISOString().slice(0,7));
@@ -223,10 +292,10 @@ function monthsList(){
 function renderTopbar(){
   const submitBtn = configured ? `<a class="btn gold" href="#/submit">📷 Submit Photos</a>` : "";
   $("#topbar").innerHTML = user
-    ? `${submitBtn}<a class="btn gold" href="#/admin">⚙ Admin Panel${pendingSubmissions().length?` (${pendingSubmissions().length})`:""}</a><a class="btn ghost" href="#/upload">＋ Upload Photos</a><button class="btn ghost" onclick="logout()">Logout</button>`
+    ? `${submitBtn}<a class="btn gold" href="#/admin">⚙ ${isAdmin()?"Admin":roleLabel(profile?.role)} Panel${pendingSubmissions().length?` (${pendingSubmissions().length})`:""}</a>${isAdmin()?`<a class="btn ghost" href="#/upload">＋ Upload Photos</a>`:""}<button class="btn ghost" onclick="logout()">Logout</button>`
     : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : "");
 }
-async function logout(){ await sb.auth.signOut(); user=null; submissions=[]; location.hash="#/"; render(); }
+async function logout(){ await sb.auth.signOut(); user=null; profile=null; profiles=[]; submissions=[]; location.hash="#/"; render(); }
 
 function controlsHtml(){
   const inMonth = approvedPhotos().filter(p=>p.month===selMonth);
@@ -291,7 +360,7 @@ function closeLb(){ $("#lb").style.display="none"; }
 document.addEventListener("keydown",e=>{ if($("#lb").style.display==="flex"){ if(e.key==="Escape")closeLb(); if(e.key==="ArrowRight")stepLb(1); if(e.key==="ArrowLeft")stepLb(-1);} });
 
 function loginHtml(){
-  return `<div class="panel"><h2>Admin Login</h2><p class="sub">Only admin can upload photos.</p>
+  return `<div class="panel"><h2>Manager Login</h2><p class="sub">Admin, Circle Head and AM login. Circle Head / AM see only their assigned circles.</p>
   <label>Email</label><input type="email" id="liEmail" autocomplete="username">
   <label>Password</label><input type="password" id="liPass" autocomplete="current-password">
   <div class="msg" id="liMsg"></div>
@@ -524,14 +593,14 @@ function submitHtml(){
   CHECKLIST.forEach(g => g.items.forEach(([name,qty]) =>
     subCheck[name] = { group:g.group, item:name, available:null, qty: qty ?? null }));
   return `<div class="panel wide"><h2>📷 Submit Store Photos</h2>
-  <p class="sub">Fill the checklist and click a photo for every section. Your submission goes to admin for approval — after approval it appears store-wise and month-wise on this site.</p>
+  <p class="sub">Fill the checklist and click a photo for every section. Your submission goes to your Circle Head / AM / Admin for approval. Approval or retake update will be mailed to your official email ID.</p>
   <label>Store</label>
   <input type="text" id="sfStore" placeholder="Type store name or code…">
   <div id="sfStoreInfo" class="sub" style="margin-top:8px"></div>
   <div class="formrow">
     <div><label>Month</label><input type="month" id="sfMonth" value="${new Date().toISOString().slice(0,7)}"></div>
     <div><label>Your name</label><input type="text" id="sfName" placeholder="Submitted by"></div>
-    <div><label>Mobile number</label><input type="tel" id="sfMobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile"></div>
+    <div><label>Official email ID</label><input type="email" id="sfEmail" placeholder="name@shadowfax.in" autocomplete="email"></div>
   </div>
   <h2 style="margin-top:28px;font-size:20px">Checklist <small class="sub" id="sfChkCount"></small></h2>
   ${CHECKLIST.map(g=>`<div class="chkgroup"><h3>${esc(g.group)}</h3>
@@ -566,7 +635,7 @@ function bindSubmit(){
   attachDropdown(storeIn,
     ()=>stores.map(s=>({value:s.code,label:s.code,sub:`${s.name} · ${s.circle}`,search:`${s.code} ${s.name} ${s.circle}`})),
     ()=>syncStore());
-  ["sfMonth","sfName","sfMobile"].forEach(id=>$("#"+id).addEventListener("input", refresh));
+  ["sfMonth","sfName","sfEmail"].forEach(id=>$("#"+id).addEventListener("input", refresh));
   document.querySelectorAll("[data-chk]").forEach(btn=>btn.onclick=()=>{
     const name = btn.dataset.chk, yes = btn.dataset.val==="yes";
     subCheck[name].available = yes;
@@ -603,7 +672,7 @@ function bindSubmit(){
     $("#sfProg").style.width = (phDone/PHOTO_SECTIONS.length*100)+"%";
     const store = stores.find(x=>x.code===storeIn.value.trim());
     const ok = store && $("#sfMonth").value && $("#sfName").value.trim() &&
-      /^\d{10}$/.test($("#sfMobile").value.trim()) &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("#sfEmail").value.trim()) &&
       chkDone===chkTotal && phDone===PHOTO_SECTIONS.length;
     $("#sfSubmit").disabled = !ok;
   }
@@ -612,7 +681,7 @@ function bindSubmit(){
   $("#sfSubmit").onclick = async ()=>{
     const store = stores.find(x=>x.code===storeIn.value.trim());
     const month = $("#sfMonth").value, name = $("#sfName").value.trim(),
-          mobile = $("#sfMobile").value.trim();
+          email = $("#sfEmail").value.trim().toLowerCase();
     const submissionId = crypto.randomUUID();
     $("#sfSubmit").disabled = true;
     const prog = $("#sfUpProg"); prog.style.display="block";
@@ -626,7 +695,7 @@ function bindSubmit(){
         if(up.error) throw up.error;
         rows.push({ store_id:store.id, month, storage_path:path, caption:sec,
           section:sec, submission_id:submissionId, status:"pending",
-          uploaded_by:`${name} (${mobile})` });
+          uploaded_by:`${name} (${email})` });
         prog.value++;
       }
       const checklist = Object.values(subCheck).map(c=>({
@@ -634,11 +703,20 @@ function bindSubmit(){
         qty: c.available ? c.qty : (c.qty===null ? null : 0) }));
       let r = await sb.from("submissions").insert({
         id:submissionId, store_id:store.id, month, submitted_by:name,
-        mobile, checklist, status:"pending" });
+        submitter_email:email, mobile:"", checklist, status:"pending" });
+      if(r.error && /submitter_email|column/i.test(r.error.message||""))
+        r = await sb.from("submissions").insert({
+          id:submissionId, store_id:store.id, month, submitted_by:name,
+          mobile:"0000000000", checklist, status:"pending" });
       if(r.error) throw r.error;
       r = await sb.from("photos").insert(rows);
       if(r.error) throw r.error;
-      msg(`Submitted ✓ ${store.name} (${store.circle}) for ${monthLabel(month)} sent for approval. After admin approval it will appear on this site.`, true);
+      const routing = await managerRouting(store.circle);
+      notify({type:"submitted", to:routing.to, cc:routing.cc,
+        store:store.name, storeCode:store.code, circle:store.circle,
+        month:monthLabel(month), submittedBy:name, submitterEmail:email,
+        approveLink:siteLink("#/admin/submissions/"+submissionId)});
+      msg(`Submitted ✓ ${store.name} (${store.circle}) for ${monthLabel(month)} sent for approval. Approval update will come on your official email ${email}.`, true);
       window.scrollTo(0,0);
     }catch(e){
       msg("Submit failed: "+(e.message||String(e))+" — please try again.", false);
@@ -695,16 +773,16 @@ function adminSubmissionsHtml(){
   const row = x=>{ const st = stores.find(s=>s.code===x.store_code);
     return `<tr><td><b>${esc(st?.name||x.store_code||"")}</b><br><small>${esc(x.store_code||"")} · ${esc(st?.circle||"")}</small></td>
     <td>${monthLabel(x.month)}</td>
-    <td>${esc(x.submitted_by)}<br><small>${esc(x.mobile)}</small></td>
+    <td>${esc(x.submitted_by)}<br><small>${esc(contactOf(x))}</small></td>
     <td>${esc(String(x.created_at||"").slice(0,10))}</td>
     <td>${x.status==="pending"
       ? submissionFlags(x).map(f=>`<span class="flag">${esc(f)}</span>`).join(" ")
       : esc(x.status)}</td>
-    <td><a class="btn sm plain" href="#/admin/submissions/${encodeURIComponent(x.id)}">${x.status==="pending"?"Review":"View"}</a></td></tr>`; };
+    <td><a class="btn sm plain" href="#/admin/submissions/${encodeURIComponent(x.id)}">${(x.status==="pending"||x.status==="retake_pending")?"Review":"View"}</a></td></tr>`; };
   return adminShell("submissions", `
   ${submitLinkPanelHtml()}
   <div class="apanel"><h3>📥 Pending Submissions (${pending.length})</h3>
-    <p class="sub">Store users submit checklist + photos from the Submit Photos form. Approve to make it live store-wise and month-wise; reject deletes its photos.</p>
+    <p class="sub">Approve correct photos to make them live; mark wrong ones Retake with a remark — store user gets a retake link on official email for only those sections.</p>
     ${pending.length ? `<div style="overflow-x:auto"><table class="tbl">
       <tr><th>Store</th><th>Month</th><th>Submitted by</th><th>Date</th><th>Flags</th><th></th></tr>
       ${pending.map(row).join("")}</table></div>`
@@ -715,6 +793,54 @@ function adminSubmissionsHtml(){
     <tr><th>Store</th><th>Month</th><th>Submitted by</th><th>Date</th><th>Status</th><th></th></tr>
     ${reviewed.map(row).join("")}</table></div></div>` : ""}`);
 }
+let reviewState = null;
+function initReview(sub){
+  reviewState = { id:sub.id, photos:{}, checklist:{} };
+  photos.filter(p=>p.submission_id===sub.id).forEach(p=>{
+    reviewState.photos[p.id] = {
+      decision: p.status==="retake" ? "retake" : "approve",
+      remark: p.review_remark || "" };
+  });
+  (sub.checklist||[]).forEach(c=>{
+    reviewState.checklist[c.item] = { flag: !!c.correction, remark: c.correction_remark || "" };
+  });
+}
+function reviewCounts(){
+  const vals = Object.values(reviewState?.photos||{});
+  return { approve: vals.filter(v=>v.decision==="approve").length,
+           retake: vals.filter(v=>v.decision==="retake").length,
+           flags: Object.values(reviewState?.checklist||{}).filter(v=>v.flag).length };
+}
+function setReviewDecision(photoId, decision){
+  reviewState.photos[photoId].decision = decision;
+  const card = document.querySelector(`[data-review-photo="${photoId}"]`);
+  if(card){
+    card.classList.toggle("retake", decision==="retake");
+    card.classList.toggle("approvedcard", decision==="approve");
+    card.querySelectorAll(".revbtns button").forEach(b=>
+      b.className = b.dataset.decision===decision ? "on-"+decision : "");
+    const rm = card.querySelector(".revremark");
+    if(rm) rm.style.display = decision==="retake" ? "block" : "none";
+  }
+  updateReviewBar();
+}
+function setReviewRemark(photoId, val){ reviewState.photos[photoId].remark = val; }
+function setChecklistFlag(item, checked){
+  reviewState.checklist[item] = reviewState.checklist[item] || {flag:false,remark:""};
+  reviewState.checklist[item].flag = checked;
+  const inp = document.querySelector(`[data-chk-remark="${CSS.escape(item)}"]`);
+  if(inp) inp.style.display = checked ? "block" : "none";
+  updateReviewBar();
+}
+function setChecklistRemark(item, val){
+  reviewState.checklist[item] = reviewState.checklist[item] || {flag:false,remark:""};
+  reviewState.checklist[item].remark = val;
+}
+function updateReviewBar(){
+  const el = $("#reviewCounts"); if(!el) return;
+  const c = reviewCounts();
+  el.textContent = `${c.approve} approved · ${c.retake} retake · ${c.flags} checklist correction`;
+}
 function adminSubmissionReviewHtml(id){
   const sub = submissions.find(x=>x.id===id);
   if(!sub) return adminShell("submissions",
@@ -724,32 +850,122 @@ function adminSubmissionReviewHtml(id){
   const bySection = {};
   mine.forEach(p=> bySection[p.section||p.caption||""] = p);
   const missing = PHOTO_SECTIONS.filter(sec=>!bySection[sec]);
+  const reviewable = sub.status==="pending" || sub.status==="retake_pending";
+  if(reviewable) initReview(sub);
+  const c = reviewable ? reviewCounts() : {approve:0,retake:0,flags:0};
   return adminShell("submissions", `
   <div class="apanel"><h3>${esc(st?.name||sub.store_code||"")} — ${monthLabel(sub.month)}</h3>
     <p class="sub">${esc(sub.store_code||"")} · ${esc(st?.circle||"")} circle · Submitted by
-      <b>${esc(sub.submitted_by)}</b> (${esc(sub.mobile)}) · ${esc(String(sub.created_at||"").slice(0,10))}
+      <b>${esc(sub.submitted_by)}</b> (${esc(contactOf(sub))}) · ${esc(String(sub.created_at||"").slice(0,10))}
       · Status: <b>${esc(sub.status)}</b>
       ${submissionFlags(sub).map(f=>`<span class="flag">${esc(f)}</span>`).join(" ")}</p>
     <p class="rowbtns"><a class="btn sm plain" href="#/admin/submissions">← All submissions</a>
-    ${sub.status==="pending" ? `
-      <button class="btn sm gold" onclick="approveSubmission('${sub.id}')">✓ Approve — make live</button>
-      <button class="btn sm danger" onclick="rejectSubmission('${sub.id}')">✗ Reject — delete photos</button>` : ""}
+    ${reviewable ? `
+      <button class="btn sm gold" onclick="approveSubmission('${sub.id}')">✓ Approve all — make live</button>
+      <button class="btn sm danger" onclick="rejectSubmission('${sub.id}')">✗ Reject all — delete photos</button>` : ""}
     </p>
+    ${reviewable ? `<p class="sub">Har photo par <b>✓ Approve</b> ya <b>↻ Retake</b> chuno. Approved photos live ho jayengi; retake wali pending rahengi aur store user ko sirf unhi ka retake link mail hoga. Checklist me galti ho to <b>Correction</b> tick karke remark likho.</p>` : ""}
     ${missing.length ? `<p class="sub" style="color:#b3261e"><b>Missing photos:</b> ${missing.map(esc).join(", ")}</p>` : ""}
   </div>
   <div class="chkview">${CHECKLIST.map(g=>{
-    const items = (sub.checklist||[]).filter(c=>c.group===g.group);
+    const items = (sub.checklist||[]).filter(x=>x.group===g.group);
     if(!items.length) return "";
     return `<div class="chkcard"><h3>${esc(g.group)}</h3>
-      ${items.map(c=>`<div class="it"><span class="${c.available?"ok":"no"}">${c.available?"✓":"✗"}</span>
-        <span>${esc(c.item)}</span>${c.qty!==null && c.qty!==undefined?`<span class="qt">× ${esc(c.qty)}</span>`:""}</div>`).join("")}
+      ${items.map(x=>`<div class="it"><span class="${x.available?"ok":"no"}">${x.available?"✓":"✗"}</span>
+        <span>${esc(x.item)}</span>${x.qty!==null && x.qty!==undefined?`<span class="qt">× ${esc(x.qty)}</span>`:""}
+        ${reviewable?`<label class="chkflag"><input type="checkbox" ${x.correction?"checked":""}
+          onchange="setChecklistFlag('${esc(x.item)}', this.checked)"> Correction</label>`:""}
+        </div>
+        ${reviewable?`<input class="revremark" data-chk-remark="${esc(x.item)}"
+          style="display:${x.correction?"block":"none"};margin:4px 0 8px"
+          placeholder="Correction remark (store user ko dikhega)"
+          value="${esc(x.correction_remark||"")}"
+          oninput="setChecklistRemark('${esc(x.item)}', this.value)">`:""}`).join("")}
     </div>`; }).join("")}</div>
   <div class="apanel"><h3>Photos (${mine.length}/${PHOTO_SECTIONS.length})</h3>
-    <div class="pgrid">${PHOTO_SECTIONS.map(sec=>{ const p = bySection[sec];
-      return p ? `<div class="pcard"><img src="${esc(photoUrl(p))}" alt="${esc(sec)}" loading="lazy">
-        <div class="pc"><small><b>${esc(sec)}</b></small></div></div>`
-      : `<div class="pcard"><div class="pc"><small><b>${esc(sec)}</b><br>Missing</small></div></div>`;
-    }).join("")}</div></div>`);
+    <div class="pgrid">${PHOTO_SECTIONS.map(sec=>{ const ph = bySection[sec];
+      if(!ph) return `<div class="pcard"><div class="pc"><small><b>${esc(sec)}</b><br>Missing</small></div></div>`;
+      const d = reviewable ? reviewState.photos[ph.id].decision : ph.status;
+      return `<div class="pcard ${d==="retake"?"retake":d==="approve"||d==="approved"?"approvedcard":""}" data-review-photo="${ph.id}">
+        <img src="${esc(photoUrl(ph))}" alt="${esc(sec)}" loading="lazy">
+        <div class="pc"><small><b>${esc(sec)}</b> · ${esc(ph.status)}</small>
+        ${reviewable?`<div class="revbtns">
+          <button data-decision="approve" class="${d==="approve"?"on-approve":""}"
+            onclick="setReviewDecision('${ph.id}','approve')">✓ Approve</button>
+          <button data-decision="retake" class="${d==="retake"?"on-retake":""}"
+            onclick="setReviewDecision('${ph.id}','retake')">↻ Retake</button></div>
+          <input class="revremark" style="display:${d==="retake"?"block":"none"}"
+            placeholder="Retake remark — kya galat hai?"
+            value="${esc(ph.review_remark||"")}"
+            oninput="setReviewRemark('${ph.id}', this.value)">`
+        : (ph.review_remark?`<small style="color:#b45309">Remark: ${esc(ph.review_remark)}</small>`:"")}
+        </div></div>`;
+    }).join("")}</div></div>
+  ${reviewable?`<div class="reviewbar"><b id="reviewCounts">${c.approve} approved · ${c.retake} retake · ${c.flags} checklist correction</b>
+    <button class="btn gold" onclick="submitReview('${sub.id}')">Submit Review</button></div>`:""}`);
+}
+async function submitReview(id){
+  const sub = submissions.find(x=>x.id===id);
+  if(!sub || !reviewState || reviewState.id!==id) return;
+  const st = stores.find(s=>s.code===sub.store_code);
+  const mine = photos.filter(p=>p.submission_id===id);
+  const c = reviewCounts();
+  const ok = await confirmModal("Submit this review?",
+    `${c.approve} photo(s) will go live. ${c.retake} photo(s) + ${c.flags} checklist item(s) will go back to the store user for retake/correction on official email.`,
+    "Submit Review");
+  if(!ok) return;
+  try{
+    const now = new Date().toISOString();
+    for(const ph of mine){
+      const r = reviewState.photos[ph.id]; if(!r) continue;
+      const {error} = await sb.from("photos").update({
+        status: r.decision==="approve" ? "approved" : "retake",
+        review_remark: r.decision==="retake" ? (r.remark||"") : null,
+        reviewed_by: user.email, reviewed_at: now }).eq("id", ph.id);
+      if(error) throw error;
+    }
+    // Section-wise replace: approved sections replace previous approved
+    // submission's same sections (admin direct uploads untouched).
+    const approvedSections = mine.filter(ph=>reviewState.photos[ph.id]?.decision==="approve")
+      .map(ph=>ph.section||ph.caption);
+    const prev = submissions.filter(x=>x.id!==id && x.store_code===sub.store_code &&
+      x.month===sub.month && x.status==="approved");
+    for(const old of prev){
+      const oldPhotos = photos.filter(p=>p.submission_id===old.id &&
+        approvedSections.includes(p.section||p.caption));
+      const paths = oldPhotos.map(p=>p.storage_path).filter(Boolean);
+      if(paths.length) await sb.storage.from(BUCKET).remove(paths);
+      for(const op of oldPhotos) await sb.from("photos").delete().eq("id", op.id);
+    }
+    const checklist = (sub.checklist||[]).map(x=>({...x,
+      correction: !!reviewState.checklist[x.item]?.flag,
+      correction_remark: reviewState.checklist[x.item]?.flag
+        ? (reviewState.checklist[x.item].remark||"") : ""}));
+    const needsRetake = c.retake>0 || c.flags>0;
+    const token = needsRetake ? crypto.randomUUID() : null;
+    const {error} = await sb.from("submissions").update({
+      status: needsRetake ? "retake_pending" : "approved",
+      checklist, retake_token: token, reviewed_at: now }).eq("id", id);
+    if(error) throw error;
+    const remarks = [
+      ...mine.filter(ph=>reviewState.photos[ph.id]?.decision==="retake")
+        .map(ph=>({section:ph.section||ph.caption, remark:reviewState.photos[ph.id].remark||""})),
+      ...checklist.filter(x=>x.correction)
+        .map(x=>({section:"Checklist: "+x.item, remark:x.correction_remark||""}))];
+    if(contactOf(sub).includes("@")){ const routing = await managerRouting(st?.circle||"");
+      notify({type:"reviewed", to:[contactOf(sub)], cc:routing.all,
+      store:st?.name||sub.store_code, storeCode:sub.store_code, circle:st?.circle||"",
+      month:monthLabel(sub.month), submittedBy:sub.submitted_by,
+      approvedCount:c.approve, retakeCount:c.retake, checklistFlags:c.flags,
+      remarks, retakeLink: token ? siteLink("#/retake/"+token) : "",
+      galleryLink: siteLink("#/store/"+encodeURIComponent(sub.store_code||""))}); }
+    justUpdated = sub.store_code; selMonth = sub.month;
+    await loadData();
+    location.hash = "#/admin/submissions"; render();
+    toast(needsRetake
+      ? `Review submitted ✓ ${c.approve} live, ${c.retake} retake — link mailed to ${contactOf(sub)}.`
+      : `Approved ✓ ${st?.name||sub.store_code} fully live for ${monthLabel(sub.month)}.`);
+  }catch(e){ toast(e.message || String(e), false); }
 }
 async function removeSubmissionPhotos(sub){
   const mine = photos.filter(p=>p.submission_id===sub.id);
@@ -779,13 +995,23 @@ async function approveSubmission(id){
     let r = await sb.from("photos").update({status:"approved"}).eq("submission_id", id);
     if(r.error) throw r.error;
     r = await sb.from("submissions")
-      .update({status:"approved", reviewed_at:new Date().toISOString()}).eq("id", id);
+      .update({status:"approved", retake_token:null, reviewed_at:new Date().toISOString()}).eq("id", id);
+    if(r.error && /retake_token|column/i.test(r.error.message||""))
+      r = await sb.from("submissions")
+        .update({status:"approved", reviewed_at:new Date().toISOString()}).eq("id", id);
     if(r.error) throw r.error;
     for(const old of prev){
       await removeSubmissionPhotos(old);
       await sb.from("submissions")
         .update({status:"rejected", reviewed_at:new Date().toISOString()}).eq("id", old.id);
     }
+    if(contactOf(sub).includes("@")){ const routing = await managerRouting(st?.circle||"");
+      notify({type:"reviewed", to:[contactOf(sub)], cc:routing.all,
+      store:st?.name||sub.store_code, storeCode:sub.store_code, circle:st?.circle||"",
+      month:monthLabel(sub.month), submittedBy:sub.submitted_by,
+      approvedCount:photos.filter(p=>p.submission_id===id).length,
+      retakeCount:0, checklistFlags:0, remarks:[], retakeLink:"",
+      galleryLink:siteLink("#/store/"+encodeURIComponent(sub.store_code||""))}); }
     justUpdated = sub.store_code; selMonth = sub.month;
     await loadData();
     location.hash = "#/admin/submissions"; render();
@@ -849,22 +1075,247 @@ function circleOptions(selected){
 }
 function adminShell(active, content){
   const item = (hash,label,key)=>`<a href="${hash}" class="${active===key?"active":""}">${label}</a>`;
+  const admin = isAdmin();
   return `
-  <h2>Admin Panel</h2><p class="sub">Logged in as ${esc(user.email||"admin")}</p>
+  <h2>${admin?"Admin":roleLabel(profile?.role)} Panel</h2>
+  <p class="sub">Logged in as ${esc(user.email||"")}${profile?` · ${esc(profile.name||"")} (${roleLabel(profile.role)})`:""}</p>
+  ${!admin?`<div class="scopebanner">Your circles: <b>${esc((profile?.circles||[]).join(", ")||"—")}</b> — aapko sirf in circles ke stores aur submissions dikhenge.</div>`:""}
   <nav class="adminmenu">
     ${item("#/admin","🏠 Dashboard","dash")}
-    ${item("#/upload","＋ Upload Photos","upload")}
-    ${item("#/admin/stores","🏬 Manage Stores","stores")}
-    ${item("#/admin/circles","⭕ Circles","circles")}
+    ${admin?item("#/upload","＋ Upload Photos","upload"):""}
+    ${admin?item("#/admin/stores","🏬 Manage Stores","stores"):""}
+    ${admin?item("#/admin/circles","⭕ Circles","circles"):""}
     ${item("#/admin/submissions",`📥 Pending Submissions${pendingSubmissions().length?`<span class="menubadge">${pendingSubmissions().length}</span>`:""}`,"submissions")}
-    ${item("#/admin/photos","🖼 Photos / Delete","photos")}
+    ${admin?item("#/admin/photos","🖼 Photos / Delete","photos"):""}
+    ${admin?item("#/admin/users","👥 Users (CH / AM)","users"):""}
+    ${item("#/admin/password","🔑 Change Password","password")}
     <span class="sp"></span>
     <a href="#/">👁 View Gallery</a>
   </nav>
   ${content}`;
 }
 
+/* ---------- Users (Admin only): Circle Head / AM IDs ---------- */
+let createdUserInfo = null;
+function circleChecksHtml(prefix, selected){
+  return `<div class="circlechecks">${allCircles().map(c=>
+    `<label><input type="checkbox" data-${prefix}-circle="${esc(c)}" ${(selected||[]).includes(c)?"checked":""}> ${esc(c)}</label>`).join("")}</div>`;
+}
+function pickedCircles(prefix){
+  return [...document.querySelectorAll(`[data-${prefix}-circle]:checked`)].map(x=>x.dataset[prefix+"Circle"]);
+}
+function adminUsersHtml(){
+  return adminShell("users", `
+  <div class="apanel"><h3>👥 Create Circle Head / AM ID</h3>
+    <p class="sub">ID banne par ek temporary password dikhega — wo CH/AM ko bhej dena, first login ke baad wo <b>Change Password</b> se apna password set kar lenge. CH/AM ko sirf unke assigned circles dikhenge.</p>
+    <div class="formrow">
+      <div><label>Name</label><input type="text" id="nuName" placeholder="Full name"></div>
+      <div><label>Official email</label><input type="email" id="nuEmail" placeholder="name@shadowfax.in"></div>
+      <div><label>Role</label><select id="nuRole">
+        <option value="circle_head">Circle Head</option><option value="am">AM</option>
+        <option value="admin">Admin</option></select></div>
+    </div>
+    <label>Assigned circles</label>
+    ${circleChecksHtml("nu",[])}
+    <div class="msg" id="nuMsg"></div>
+    ${createdUserInfo?`<div class="scopebanner"><b>ID created:</b> ${esc(createdUserInfo.email)} (${roleLabel(createdUserInfo.role)})<br>
+      Temporary password: <b id="nuTempPass">${esc(createdUserInfo.password)}</b>
+      <button class="btn sm plain" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(createdUserInfo.password)}');toast('Password copied')">📋 Copy</button>
+      <br><small>Ye password abhi bhej do — dobara nahi dikhega.</small></div>`:""}
+    <p><button class="btn gold" id="nuCreate">Create ID</button></p>
+  </div>
+  <div class="apanel"><h3>All users (${profiles.length})</h3>
+  ${profiles.length?`<div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Name</th><th>Email</th><th>Role</th><th>Circles</th><th>Status</th><th></th></tr>
+    ${profiles.map(u=>`<tr>
+      <td><b>${esc(u.name||"")}</b></td><td>${esc(u.email||"")}</td>
+      <td><select id="role-${u.id}">
+        ${["admin","circle_head","am"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${roleLabel(r)}</option>`).join("")}
+      </select></td>
+      <td><input type="text" id="circles-${u.id}" value="${esc((u.circles||[]).join(", "))}"
+        placeholder="RAJ, TN" style="min-width:150px;padding:7px;border:1px solid #c4d0dc;border-radius:8px"></td>
+      <td>${u.active===false?"<span class=\"flag\">Deactivated</span>":"Active"}</td>
+      <td class="rowbtns">
+        <button class="btn sm plain" onclick="saveUser('${u.id}')">Save</button>
+        <button class="btn sm ${u.active===false?"gold":"danger"}" onclick="toggleUserActive('${u.id}', ${u.active===false})">
+          ${u.active===false?"Activate":"Deactivate"}</button>
+      </td></tr>`).join("")}
+  </table></div>`:`<p class="sub">No profiles yet — pehle SQL <b>04_roles_retake.sql</b> run karo, phir yahan IDs banao.</p>`}
+  </div>`);
+}
+function bindAdminUsers(){
+  const btn=$("#nuCreate"); if(!btn) return;
+  btn.onclick=async()=>{
+    const name=$("#nuName").value.trim(), email=$("#nuEmail").value.trim().toLowerCase(),
+          role=$("#nuRole").value, circles=pickedCircles("nu");
+    const msg=(t,ok)=>{const m=$("#nuMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
+    if(!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("Name aur sahi official email daalo.",false);
+    if(role!=="admin" && !circles.length) return msg("CH/AM ke liye kam se kam ek circle select karo.",false);
+    btn.disabled=true;
+    const tempPassword = "Sfx@" + Math.random().toString(36).slice(2,8) + Math.floor(10+Math.random()*90);
+    try{
+      // Secondary client so admin session is not replaced by the new user.
+      const sb2 = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+        {auth:{persistSession:false, autoRefreshToken:false, storageKey:"sv-signup"}});
+      const {data,error} = await sb2.auth.signUp({email, password:tempPassword});
+      if(error) throw error;
+      const uid = data.user?.id;
+      if(!uid) throw new Error("User ID nahi mili — Supabase Auth me 'Confirm email' OFF karo (Authentication → Providers → Email), phir dobara try karo.");
+      const ins = await sb.from("profiles").insert(
+        {id:uid, name, email, role, circles: role==="admin"?[]:circles, active:true});
+      if(ins.error) throw ins.error;
+      createdUserInfo = {email, role, password:tempPassword};
+      await loadData(); render(false);
+      toast(`ID created ✓ ${email}`);
+    }catch(e){ msg(e.message||String(e),false); btn.disabled=false; }
+  };
+}
+async function saveUser(id){
+  const role=$("#role-"+id).value;
+  const circles=$("#circles-"+id).value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
+  const {error}=await sb.from("profiles").update({role,circles}).eq("id",id);
+  if(error) return toast(error.message,false);
+  await loadData(); render(false); toast("User updated ✓");
+}
+async function toggleUserActive(id, activate){
+  const {error}=await sb.from("profiles").update({active:activate}).eq("id",id);
+  if(error) return toast(error.message,false);
+  await loadData(); render(false);
+  toast(activate?"User activated ✓":"User deactivated — panel access band.");
+}
 
+/* ---------- Change password ---------- */
+function adminPasswordHtml(){
+  return adminShell("password", `<div class="apanel"><h3>🔑 Change Password</h3>
+  <p class="sub">Apna naya password set karo (kam se kam 8 characters).</p>
+  <label>New password</label><input type="password" id="cpPass" autocomplete="new-password">
+  <label>Confirm new password</label><input type="password" id="cpPass2" autocomplete="new-password">
+  <div class="msg" id="cpMsg"></div>
+  <p style="margin-top:16px"><button class="btn gold" id="cpBtn">Update Password</button></p></div>`);
+}
+function bindAdminPassword(){
+  $("#cpBtn").onclick=async()=>{
+    const a=$("#cpPass").value, b=$("#cpPass2").value;
+    const msg=(t,ok)=>{const m=$("#cpMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
+    if(a.length<8) return msg("Password kam se kam 8 characters ka rakho.",false);
+    if(a!==b) return msg("Dono password match nahi kar rahe.",false);
+    const {error}=await sb.auth.updateUser({password:a});
+    if(error) return msg(error.message,false);
+    msg("Password updated ✓",true); $("#cpPass").value=""; $("#cpPass2").value="";
+  };
+}
+
+/* ---------- Store user retake page (token link, no login) ---------- */
+let retakeData=null, retakeFiles={}, retakeSection=null, retakeCheck={};
+async function loadRetake(token){
+  const {data,error}=await sb.rpc("get_retake_submission",{p_token:token});
+  if(error || !data) return null;
+  return typeof data==="string" ? JSON.parse(data) : data;
+}
+function retakeHtml(token){
+  return `<div class="panel wide"><h2>↻ Retake Photos</h2><div id="retakeBody">
+  <p class="sub">Loading your retake sections…</p></div></div>`;
+}
+async function bindRetake(token){
+  const body=$("#retakeBody");
+  retakeData = await loadRetake(token);
+  if(!retakeData){
+    body.innerHTML=`<p class="sub" style="color:#b3261e"><b>Ye retake link valid nahi hai ya expire ho gaya hai.</b>
+    Naya link ke liye apne Circle Head / AM se sampark karo.</p>`;
+    return;
+  }
+  retakeFiles={}; retakeCheck={};
+  (retakeData.flagged_checklist||[]).forEach(c=>
+    retakeCheck[c.item]={group:c.group,item:c.item,available:c.available,qty:c.qty??null});
+  const approved=(retakeData.approved_sections||[]);
+  body.innerHTML=`
+  <p class="sub"><b>${esc(retakeData.store_name||"")}</b> (${esc(retakeData.store_code||"")} · ${esc(retakeData.circle||"")} circle)
+   — ${monthLabel(retakeData.month)}<br>
+   Kuch photos/checklist correction ke liye wapas aayi hain. Sirf neeche wale sections dobara bhejo —
+   baaki ${approved.length} approved photo(s) live hain, unhe dobara nahi bhejna.</p>
+  ${approved.length?`<p class="sub">✓ Approved: ${approved.map(esc).join(", ")}</p>`:""}
+  ${(retakeData.flagged_checklist||[]).length?`<h2 style="font-size:20px;margin-top:24px">Checklist correction</h2>
+    ${(retakeData.flagged_checklist||[]).map(c=>`<div class="chkrow">
+      <span class="nm">${esc(c.item)}${c.correction_remark?`<br><small style="color:#b45309">Manager remark: ${esc(c.correction_remark)}</small>`:""}</span>
+      ${c.qty!==null&&c.qty!==undefined?`<input class="qty" type="number" min="0" value="${esc(c.qty)}" data-rqty="${esc(c.item)}">`:""}
+      <button type="button" class="tgl ${c.available?"on-yes":""}" data-rchk="${esc(c.item)}" data-val="yes">Available</button>
+      <button type="button" class="tgl ${c.available===false?"on-no":""}" data-rchk="${esc(c.item)}" data-val="no">Not Available</button>
+    </div>`).join("")}`:""}
+  <h2 style="font-size:20px;margin-top:24px">Retake photos</h2>
+  <p class="sub" id="rtCount"></p>
+  <div class="progbar"><i id="rtProg" style="width:0%"></i></div>
+  <input type="file" id="rtFile" accept="image/*" capture="environment" hidden>
+  <div class="sections">
+  ${(retakeData.retake_photos||[]).map(ph=>`<div class="seccard" data-rsec="${esc(ph.section)}" data-rphoto="${ph.id}">
+      <b>${esc(ph.section)}</b>
+      <small>${ph.review_remark?`Manager remark: ${esc(ph.review_remark)}`:"Tap to click / upload photo"}</small></div>`).join("")}
+  </div>
+  <progress id="rtUpProg"></progress>
+  <div class="msg" id="rtMsg"></div>
+  <p style="margin-top:22px"><button class="btn gold" id="rtSubmit" disabled>Resubmit for Approval</button></p>`;
+  const total=(retakeData.retake_photos||[]).length;
+  const refresh=()=>{
+    const done=Object.keys(retakeFiles).length;
+    $("#rtCount").textContent=`${done} of ${total} retake photos added`+(done<total?" — sab mandatory hain.":" — all done ✓");
+    $("#rtProg").style.width=(total?done/total*100:100)+"%";
+    $("#rtSubmit").disabled = done<total;
+  };
+  document.querySelectorAll("[data-rchk]").forEach(btn=>btn.onclick=()=>{
+    const name=btn.dataset.rchk, yes=btn.dataset.val==="yes";
+    retakeCheck[name].available=yes;
+    document.querySelectorAll(`[data-rchk="${CSS.escape(name)}"]`).forEach(b=>{
+      b.classList.toggle("on-yes", yes&&b.dataset.val==="yes");
+      b.classList.toggle("on-no", !yes&&b.dataset.val==="no"); });
+  });
+  document.querySelectorAll("[data-rqty]").forEach(inp=>inp.oninput=()=>{
+    retakeCheck[inp.dataset.rqty].qty=inp.value===""?null:Math.max(0,parseInt(inp.value)||0); });
+  const fileIn=$("#rtFile");
+  document.querySelectorAll("[data-rsec]").forEach(card=>card.onclick=()=>{
+    retakeSection=card.dataset.rsec; fileIn.value=""; fileIn.click(); });
+  fileIn.onchange=()=>{
+    const f=fileIn.files[0]; if(!f||!retakeSection) return;
+    retakeFiles[retakeSection]=f;
+    const card=document.querySelector(`[data-rsec="${CSS.escape(retakeSection)}"]`);
+    card.classList.add("done");
+    card.innerHTML=`<span class="tick">✓</span><img src="${URL.createObjectURL(f)}" alt="">
+      <b>${esc(retakeSection)}</b><small>${fmtKB(f.size)} · tap to retake</small>`;
+    refresh();
+  };
+  refresh();
+  $("#rtSubmit").onclick=async()=>{
+    const msg=(t,ok)=>{const m=$("#rtMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
+    $("#rtSubmit").disabled=true;
+    const prog=$("#rtUpProg"); prog.style.display="block"; prog.max=total; prog.value=0;
+    try{
+      const updates=[];
+      for(const ph of (retakeData.retake_photos||[])){
+        const blob=await resizeFormPhoto(retakeFiles[ph.section]);
+        const path=`submissions/${retakeData.store_code}/${retakeData.month}/${retakeData.submission_id}/retake-${Date.now()}-${slugify(ph.section)}.jpg`;
+        const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg"});
+        if(up.error) throw up.error;
+        updates.push({photo_id:ph.id, storage_path:path});
+        prog.value++;
+      }
+      const checklistUpdates=Object.values(retakeCheck).map(c=>({
+        item:c.item, available:c.available,
+        qty:c.available?c.qty:(c.qty===null?null:0)}));
+      const {data,error}=await sb.rpc("submit_retake",
+        {p_token:token, p_photos:updates, p_checklist:checklistUpdates});
+      if(error) throw error;
+      const info=typeof data==="string"?JSON.parse(data):data;
+      const routing = await managerRouting(info?.circle||retakeData.circle);
+      notify({type:"retake_resubmitted", to:routing.to, cc:routing.cc,
+        store:retakeData.store_name, storeCode:retakeData.store_code,
+        circle:retakeData.circle, month:monthLabel(retakeData.month),
+        submittedBy:retakeData.submitted_by, submitterEmail:retakeData.submitter_email||"",
+        approveLink:siteLink("#/admin/submissions/"+retakeData.submission_id)});
+      body.innerHTML=`<p class="sub" style="color:#17652c"><b>Resubmitted ✓</b>
+        Aapki retake photos approval ke liye bhej di gayi hain. Update aapki official email par aayega.</p>`;
+      window.scrollTo(0,0);
+    }catch(e){ msg("Resubmit failed: "+(e.message||String(e))+" — please try again.",false);
+      $("#rtSubmit").disabled=false; }
+  };
+}
 
 const submitLink = () => location.origin + location.pathname + "#/submit";
 async function copySubmitLink(){
@@ -898,6 +1349,174 @@ function storagePanelHtml(){
   </div>`;
 }
 
+
+/* ---------- Submission dashboard / reports ---------- */
+let dashMonth=null, dashQuery="", dashCircle="All", dashStatus="All",
+    dashNAItem=null, dashIncludePending=false;
+const checklistFlat = () => CHECKLIST.flatMap(g=>g.items.map(([item,qty])=>({group:g.group,item,qty})));
+function parseChecklist(sub){
+  let list = sub?.checklist;
+  if(typeof list==="string"){ try{ list=JSON.parse(list); }catch(e){ list=[]; } }
+  const map={};
+  (Array.isArray(list)?list:[]).forEach(c=>{ if(c && c.item) map[c.item]=c; });
+  return map;
+}
+function dashMonths(){
+  const ms=new Set([...monthsList(), ...submissions.map(x=>x.month).filter(Boolean)]);
+  return [...ms].sort().reverse();
+}
+function dashRows(month){
+  return scopedStores().map(store=>{
+    const mine=submissions.filter(x=>x.store_code===store.code && x.month===month)
+      .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+    const pick=st=>mine.find(x=>x.status===st);
+    const sub=pick("approved")||pick("pending")||pick("retake_pending")||pick("rejected")||null;
+    const status=!sub?"Not Submitted":sub.status==="approved"?"Approved":
+      sub.status==="pending"?"Pending":sub.status==="retake_pending"?"Retake Pending":"Rejected";
+    const map=sub?parseChecklist(sub):{};
+    const items=checklistFlat();
+    const answered=items.filter(i=>map[i.item] && map[i.item].available!==null && map[i.item].available!==undefined);
+    const available=answered.filter(i=>map[i.item].available);
+    const missing=answered.filter(i=>!map[i.item].available).map(i=>i.item);
+    return {store,sub,status,map,availableCount:available.length,
+      totalItems:items.length,missing};
+  });
+}
+function dashCounts(rows){
+  const c={total:rows.length,approved:0,pending:0,rejected:0,notSubmitted:0};
+  rows.forEach(r=>{ if(r.status==="Approved")c.approved++;
+    else if(r.status==="Pending"||r.status==="Retake Pending")c.pending++;
+    else if(r.status==="Rejected")c.rejected++; else c.notSubmitted++; });
+  c.submitted=c.approved+c.pending;
+  c.pct=c.total?Math.round(c.submitted/c.total*100):0;
+  return c;
+}
+function dashNARows(rows){
+  const eligible=rows.filter(r=>r.sub && (r.status==="Approved" ||
+    (dashIncludePending && (r.status==="Pending"||r.status==="Retake Pending"))));
+  return checklistFlat().map(i=>{
+    const missingStores=eligible.filter(r=>r.map[i.item] && !r.map[i.item].available);
+    const circles={};
+    missingStores.forEach(r=>circles[r.store.circle]=(circles[r.store.circle]||0)+1);
+    return {...i,count:missingStores.length,eligible:eligible.length,
+      stores:missingStores,circles};
+  }).sort((a,b)=>b.count-a.count || a.item.localeCompare(b.item));
+}
+const csvCell=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+function downloadCsv(filename, rows){
+  const csv="\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast("Report downloaded: "+filename);
+}
+function downloadDashReport(kind){
+  const month=dashMonth, rows=dashRows(month);
+  if(kind==="status"){
+    downloadCsv(`store-submission-status-${month}.csv`,
+      [["Store Code","Store Name","Circle","Month","Status","Submitted By","Official Email","Submitted Date","Checklist Available","Checklist Total","Not Available Items"],
+       ...rows.map(r=>[r.store.code,r.store.name,r.store.circle,monthLabel(month),r.status,
+         r.sub?.submitted_by||"",contactOf(r.sub),String(r.sub?.created_at||"").slice(0,10),
+         r.sub?r.availableCount:"",r.sub?r.totalItems:"",r.missing.join("; ")])]);
+  } else if(kind==="matrix"){
+    const items=checklistFlat();
+    downloadCsv(`store-checklist-matrix-${month}.csv`,
+      [["Store Code","Store Name","Circle","Status","Submitted By",...items.map(i=>`${i.item} (${i.group})`)],
+       ...rows.map(r=>[r.store.code,r.store.name,r.store.circle,r.status,r.sub?.submitted_by||"",
+         ...items.map(i=>{ const c=r.map[i.item];
+           if(!r.sub||!c||c.available===null||c.available===undefined) return "";
+           return c.available ? ("Available"+(c.qty!==null&&c.qty!==undefined?` (Qty ${c.qty})`:"")) : "Not Available"; })])]);
+  } else {
+    const na=dashNARows(rows);
+    downloadCsv(`not-available-summary-${month}.csv`,
+      [["Item","Group","Not Available Count","Submitted Stores Considered","Not Available %","Stores Missing","Circle Breakdown"],
+       ...na.map(x=>[x.item,x.group,x.count,x.eligible,
+         x.eligible?Math.round(x.count/x.eligible*100)+"%":"",
+         x.stores.map(r=>`${r.store.code} (${r.store.name})`).join("; "),
+         Object.entries(x.circles).map(([c,n])=>`${c}: ${n}`).join("; ")])]);
+  }
+}
+function dashBodyHtml(){
+  const rows=dashRows(dashMonth), c=dashCounts(rows), na=dashNARows(rows);
+  const q=dashQuery.toLowerCase();
+  const shown=rows.filter(r=>
+    (dashCircle==="All"||r.store.circle===dashCircle) &&
+    (dashStatus==="All"||r.status===dashStatus) &&
+    (`${r.store.code} ${r.store.name} ${r.store.circle}`.toLowerCase().includes(q)));
+  const sel=dashNAItem?na.find(x=>x.item===dashNAItem):null;
+  const chip=st=>`<span class="chip ${st.replace(" ","")}">${st}</span>`;
+  return `
+  <div class="dashcards">
+    <div class="dashcard"><b>${c.total}</b><small>Total Stores</small></div>
+    <div class="dashcard gold"><b>${c.submitted}</b><small>Submitted (${c.pct}%)</small></div>
+    <div class="dashcard green"><b>${c.approved}</b><small>Approved</small></div>
+    <a class="dashcard amber" href="#/admin/submissions"><b>${c.pending}</b><small>Pending Approval →</small></a>
+    <div class="dashcard red"><b>${c.notSubmitted}</b><small>Not Submitted</small></div>
+    <div class="dashcard"><b>${c.rejected}</b><small>Rejected</small></div>
+  </div>
+  <p class="rowbtns">
+    <button class="btn sm gold" onclick="downloadDashReport('status')">⬇ Submission Status Report (CSV)</button>
+    <button class="btn sm plain" onclick="downloadDashReport('matrix')">⬇ Checklist Matrix (CSV)</button>
+    <button class="btn sm plain" onclick="downloadDashReport('na')">⬇ Not Available Summary (CSV)</button>
+  </p>
+  <h3 style="margin-top:24px">Store-wise submission — ${monthLabel(dashMonth)} (${shown.length} shown)</h3>
+  <div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Store</th><th>Circle</th><th>Status</th><th>Submitted by</th><th>Date</th><th>Checklist</th><th>Not Available</th></tr>
+    ${shown.map(r=>`<tr><td><b>${esc(r.store.name)}</b><br><small>${esc(r.store.code)}</small></td>
+      <td>${esc(r.store.circle)}</td><td>${chip(r.status)}</td>
+      <td>${r.sub?`${esc(r.sub.submitted_by||"")}<br><small>${esc(contactOf(r.sub))}</small>`:"—"}</td>
+      <td>${esc(String(r.sub?.created_at||"").slice(0,10)||"—")}</td>
+      <td>${r.sub?`${r.availableCount}/${r.totalItems} available`:"—"}</td>
+      <td>${r.missing.length?esc(r.missing.join(", ")):(r.sub?"—":"")}</td></tr>`).join("")}
+  </table></div>
+  ${shown.length?"":`<p class="sub">No stores match the filters.</p>`}
+  <h3 style="margin-top:28px">Not Available report</h3>
+  <p class="sub">Based on ${dashIncludePending?"approved + pending":"approved"} submissions for ${monthLabel(dashMonth)}.
+    Click an item to see which stores are missing it.</p>
+  <div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Item</th><th>Group</th><th>Missing in</th><th></th><th>Circle breakdown</th></tr>
+    ${na.map(x=>`<tr class="naclick ${dashNAItem===x.item?"nasel":""}" data-naitem="${esc(x.item)}" onclick="dashPickNA(this)">
+      <td><b>${esc(x.item)}</b></td><td>${esc(x.group)}</td>
+      <td><b>${x.count}</b> / ${x.eligible} store(s)</td>
+      <td><div class="nabar"><i style="width:${x.eligible?Math.round(x.count/x.eligible*100):0}%"></i></div></td>
+      <td>${esc(Object.entries(x.circles).map(([cir,n])=>`${cir}: ${n}`).join(", ")||"—")}</td></tr>`).join("")}
+  </table></div>
+  ${sel?`<div class="apanel" style="background:#fdf6e3;margin-top:16px">
+    <h3>${esc(sel.item)} — missing in ${sel.count} store(s)</h3>
+    ${sel.stores.length?`<p class="sub">${sel.stores.map(r=>`<b>${esc(r.store.name)}</b> (${esc(r.store.code)} · ${esc(r.store.circle)})`).join("<br>")}</p>`
+      :`<p class="sub">No submitted store is missing this item.</p>`}
+  </div>`:""}`;
+}
+function dashPickNA(el){ const it=el.dataset.naitem; dashNAItem=dashNAItem===it?null:it; updateDash(); }
+function updateDash(){ const el=$("#dashBody"); if(el) el.innerHTML=dashBodyHtml(); }
+function submissionDashHtml(){
+  const months=dashMonths();
+  if(!dashMonth || !months.includes(dashMonth)) dashMonth=months[0]||new Date().toISOString().slice(0,7);
+  const circles=["All",...new Set(scopedStores().map(s=>s.circle))].sort((a,b)=>a==="All"?-1:b==="All"?1:a.localeCompare(b));
+  return `<div class="apanel"><h3>📊 Submission Dashboard</h3>
+  <p class="sub">Kitne store ne submit kiya, kitna pending hai, kahan kya Not Available hai — month-wise report with downloads.</p>
+  <div class="formrow">
+    <div><label>Month</label><select id="dashMonthSel">${months.map(m=>`<option value="${m}" ${m===dashMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select></div>
+    <div><label>Search store</label><input type="search" id="dashSearch" placeholder="Store name / code…" value="${esc(dashQuery)}"></div>
+    <div><label>Circle</label><select id="dashCircleSel">${circles.map(c=>`<option ${c===dashCircle?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+    <div><label>Status</label><select id="dashStatusSel">${["All","Approved","Pending","Retake Pending","Not Submitted","Rejected"].map(st=>`<option ${st===dashStatus?"selected":""}>${st}</option>`).join("")}</select></div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:normal">
+    <input type="checkbox" id="dashPendingChk" ${dashIncludePending?"checked":""} style="width:18px;height:18px">
+    Not Available report me pending submissions bhi shamil karo</label>
+  <div id="dashBody">${dashBodyHtml()}</div>
+  </div>`;
+}
+function bindSubmissionDash(){
+  const m=$("#dashMonthSel"); if(!m) return;
+  m.onchange=()=>{ dashMonth=m.value; updateDash(); };
+  $("#dashSearch").oninput=e=>{ dashQuery=e.target.value; updateDash(); };
+  $("#dashCircleSel").onchange=e=>{ dashCircle=e.target.value; updateDash(); };
+  $("#dashStatusSel").onchange=e=>{ dashStatus=e.target.value; updateDash(); };
+  $("#dashPendingChk").onchange=e=>{ dashIncludePending=e.target.checked; updateDash(); };
+}
+
 /* ---------- Dashboard ---------- */
 function adminDashHtml(){
   const months = [...new Set(approvedPhotos().map(p=>p.month))];
@@ -906,21 +1525,24 @@ function adminDashHtml(){
   const storeName = code => stores.find(s=>s.code===code)?.name || code || "";
   return adminShell("dash", `
   <div class="statgrid">
-    <div class="stat"><b>${stores.length}</b><small>Stores</small></div>
+    <div class="stat"><b>${scopedStores().length}</b><small>Stores${isAdmin()?"":" (your circles)"}</small></div>
     <div class="stat"><b>${allCircles().length}</b><small>Circles</small></div>
     <div class="stat"><b>${approvedPhotos().length}</b><small>Total photos (live)</small></div>
     <div class="stat"><b>${pendingSubmissions().length}</b><small>Pending submissions</small></div>
     <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
   </div>
+  ${submissionDashHtml()}
   ${submitLinkPanelHtml()}
-  ${storagePanelHtml()}
+  ${isAdmin()?storagePanelHtml():""}
   <div class="apanel"><h3>Quick actions</h3>
     <p class="sub">Common admin work, one tap away.</p>
     <p class="rowbtns">
-      <a class="btn gold" href="#/upload">＋ Upload Photos</a>
+      ${isAdmin()?`<a class="btn gold" href="#/upload">＋ Upload Photos</a>
       <a class="btn plain" href="#/admin/stores">＋ Add Store</a>
       <a class="btn plain" href="#/admin/circles">＋ Add Circle</a>
       <a class="btn plain" href="#/admin/photos">🗑 Delete Photos</a>
+      <a class="btn plain" href="#/admin/users">👥 Users (CH / AM)</a>`
+      :`<a class="btn gold" href="#/admin/submissions">📥 Pending Submissions</a>`}
     </p></div>
   <div class="apanel"><h3>Recent uploads</h3>
   ${recent.length ? `<table class="tbl"><tr><th>Store</th><th>Month</th><th>Caption</th><th>Uploaded</th></tr>
@@ -1259,15 +1881,26 @@ function render(scroll=true){
   if(h.startsWith("#/store/")){ app.innerHTML=storeHtml(decodeURIComponent(h.slice(8))); bindControls(true); }
   else if(h==="#/submit"){ app.innerHTML=submitHtml(); bindSubmit(); }
   else if(h==="#/login"){ if(user){location.hash="#/admin";return;} app.innerHTML=loginHtml(); bindLogin(); }
-  else if(h==="#/upload"){ if(!user){location.hash="#/login";return;} app.innerHTML=adminShell("upload",uploadHtml()); bindUpload(); }
+  else if(h.startsWith("#/retake/")){ app.innerHTML=retakeHtml(decodeURIComponent(h.slice(9))); bindRetake(decodeURIComponent(h.slice(9))); }
+  else if(h==="#/upload"){ if(!user){location.hash="#/login";return;}
+    if(!isAdmin()){location.hash="#/admin";return;}
+    app.innerHTML=adminShell("upload",uploadHtml()); bindUpload(); }
   else if(h==="#/admin" || h.startsWith("#/admin/")){
     if(!user){location.hash="#/login";return;}
-    if(h==="#/admin/submissions"){ app.innerHTML=adminSubmissionsHtml(); }
+    if(profileState==="none" || profileState==="inactive"){
+      app.innerHTML=`<div class="panel"><h2>Panel access nahi hai</h2>
+      <p class="sub">${profileState==="inactive"?"Aapki ID deactivate kar di gayi hai.":"Aapki ID ko abhi koi role/circle assign nahi hua hai."}
+      Admin se sampark karo.</p><p><button class="btn ghost" onclick="logout()">Logout</button></p></div>`; return; }
+    if(!isAdmin() && ["#/admin/stores","#/admin/circles","#/admin/photos","#/admin/users"].includes(h)){
+      location.hash="#/admin"; return; }
+    if(h==="#/admin/users"){ app.innerHTML=adminUsersHtml(); bindAdminUsers(); }
+    else if(h==="#/admin/password"){ app.innerHTML=adminPasswordHtml(); bindAdminPassword(); }
+    else if(h==="#/admin/submissions"){ app.innerHTML=adminSubmissionsHtml(); }
     else if(h.startsWith("#/admin/submissions/")){ app.innerHTML=adminSubmissionReviewHtml(decodeURIComponent(h.slice(20))); }
     else if(h==="#/admin/stores"){ app.innerHTML=adminStoresHtml(); bindAdminStores(); }
     else if(h==="#/admin/circles"){ app.innerHTML=adminCirclesHtml(); bindAdminCircles(); }
     else if(h==="#/admin/photos"){ app.innerHTML=adminPhotosHtml(); bindAdminPhotos(); }
-    else app.innerHTML=adminDashHtml();
+    else { app.innerHTML=adminDashHtml(); bindSubmissionDash(); }
   }
   else { app.innerHTML=galleryHtml(); bindGallery(); }
   if(scroll) window.scrollTo(0,0);
