@@ -24,6 +24,23 @@ December 2026 gallery from `img/`, so the live link never breaks.
    (circle auto-fills; new store can be added there) → select month →
    attach photos → Upload. They appear on the site immediately.
 
+## Admin Panel (after login)
+
+Login opens the Admin Panel menu:
+
+- **Dashboard** — store/circle/photo/month counts, quick actions, recent uploads.
+- **Upload Photos** — existing upload + one-time Dec 2026 import.
+- **Manage Stores** — add store (code/name/circle, new circle inline),
+  edit name/circle, delete store with all its photos, month-wise photo counts.
+- **Circles** — add circle, rename circle (updates all its stores),
+  delete circle (blocked while stores are in it). A new circle with no
+  store yet is remembered in the admin's browser until a store uses it.
+- **Photos / Delete** — filter by store/month/search, edit captions,
+  delete single photos, or bulk-delete a whole store + month batch.
+
+Destructive actions ask for confirmation first. No extra SQL needed —
+existing RLS already allows the logged-in admin to write.
+
 ## Access rules
 
 - Anyone with the link can view/search/filter.

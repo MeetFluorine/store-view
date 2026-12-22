@@ -48,7 +48,40 @@ progress{width:100%;height:14px;margin-top:14px;display:none}
 #lb img{max-width:94vw;max-height:82vh;border-radius:8px}#lbc{color:#fff;margin-top:14px;font-size:15px;text-align:center;padding:0 16px}
 #lb .x{position:absolute;top:18px;right:22px;background:none;border:0;color:#fff;font-size:34px;cursor:pointer}
 #lb .nav{position:absolute;top:50%;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:28px;width:48px;height:48px;border-radius:50%;cursor:pointer}
-@media(max-width:640px){header h1{font-size:28px}.cards,.grid{grid-template-columns:1fr}}
+/* ---------- Admin panel ---------- */
+.adminmenu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;background:#0d2b45;border-radius:14px;padding:12px}
+.adminmenu a{color:#cfe0ef;text-decoration:none;padding:9px 16px;border-radius:999px;font-size:15px}
+.adminmenu a.active{background:#e8b44a;color:#0d2b45;font-weight:bold}
+.adminmenu a:hover{background:rgba(255,255,255,.14);color:#fff}
+.adminmenu a.active:hover{background:#e8b44a;color:#0d2b45}
+.adminmenu .sp{flex:1}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:0 0 24px}
+.stat{background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(13,43,69,.08)}
+.stat b{font-size:32px;color:#0d2b45;display:block}.stat small{color:#5a6978;font-size:14px}
+.apanel{background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 10px rgba(13,43,69,.08);margin:0 0 22px}
+.apanel h3{color:#0d2b45;margin:0 0 6px;font-size:19px}
+.apanel label{display:block;font-weight:bold;color:#0d2b45;margin:14px 0 6px;font-size:14px}
+.apanel input[type=text],.apanel input[type=search],.apanel select{width:100%;padding:11px 14px;border:1px solid #c4d0dc;border-radius:10px;font-size:15px;background:#fff}
+.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;color:#5a6978;padding:10px 8px;border-bottom:2px solid #e1e9f0}
+.tbl td{padding:10px 8px;border-bottom:1px solid #eef3f7;vertical-align:top}
+.btn.sm{padding:5px 13px;font-size:13px}
+.btn.danger{background:#b3261e;border-color:#b3261e;color:#fff}
+.btn.plain{background:#fff;color:#0d2b45}
+.rowbtns{display:flex;gap:6px;flex-wrap:wrap}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.pcard{background:#f7fafc;border-radius:12px;overflow:hidden}
+.pcard img{width:100%;height:150px;object-fit:cover;display:block;background:#dbe4ec}
+.pcard .pc{padding:10px}
+.pcard small{color:#5a6978;display:block;margin:0 0 8px}
+.pcard input[type=text]{width:100%;padding:8px;border:1px solid #c4d0dc;border-radius:8px;font-size:13px;margin:0 0 8px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0d2b45;color:#fff;padding:13px 22px;border-radius:999px;font-size:15px;display:none;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+#toast.err{background:#b3261e}
+#modal{position:fixed;inset:0;background:rgba(5,15,25,.6);display:none;align-items:center;justify-content:center;z-index:21;padding:18px}
+#modal .mbox{background:#fff;border-radius:16px;padding:26px;max-width:460px;width:100%}
+#modal h3{color:#0d2b45;margin:0 0 10px}#modal p{color:#41505f;line-height:1.5}
+@media(max-width:640px){header h1{font-size:28px}.cards,.grid{grid-template-columns:1fr}.tbl{font-size:13px}.topbar{position:static;justify-content:center;margin:0 0 14px}}
 </style></head><body>
 <header>
   <div class="topbar" id="topbar"></div>
@@ -61,6 +94,11 @@ progress{width:100%;height:14px;margin-top:14px;display:none}
 <button class="nav" style="left:14px" onclick="stepLb(-1)">‹</button>
 <img id="lbi" alt=""><div id="lbc"></div>
 <button class="nav" style="right:14px" onclick="stepLb(1)">›</button></div>
+<div id="toast"></div>
+<div id="modal"><div class="mbox"><h3 id="modalTitle"></h3><p id="modalBody"></p>
+<p style="margin-top:20px;display:flex;gap:8px;justify-content:flex-end">
+<button class="btn plain" id="modalCancel">Cancel</button>
+<button class="btn danger" id="modalOk">Delete</button></p></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -112,7 +150,7 @@ function monthsList(){
 }
 function renderTopbar(){
   $("#topbar").innerHTML = user
-    ? `<a class="btn gold" href="#/upload">＋ Upload Photos</a><button class="btn ghost" onclick="logout()">Logout</button>`
+    ? `<a class="btn gold" href="#/admin">⚙ Admin Panel</a><a class="btn ghost" href="#/upload">＋ Upload Photos</a><button class="btn ghost" onclick="logout()">Logout</button>`
     : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : "");
 }
 async function logout(){ await sb.auth.signOut(); user=null; location.hash="#/"; render(); }
@@ -164,12 +202,21 @@ function storeHtml(code){
   : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>${esc(s.name)} has no photographs for this month yet.</p></div>`}`;
 }
 async function deletePhoto(id){
-  if(!confirm("Delete this photo?")) return;
   const p = photos.find(x=>x.id===id);
-  await sb.storage.from(BUCKET).remove([p.storage_path]);
-  const {error} = await sb.from("photos").delete().eq("id",id);
-  if(error) return alert(error.message);
-  await loadData(); render();
+  if(!p) return;
+  const ok = await confirmModal("Delete this photo?",
+    `“${p.caption||"Untitled"}” will be permanently deleted from the database and storage.`);
+  if(!ok) return;
+  try{
+    if(p.storage_path){
+      const {error} = await sb.storage.from(BUCKET).remove([p.storage_path]);
+      if(error) throw error;
+    }
+    const {error} = await sb.from("photos").delete().eq("id",id);
+    if(error) throw error;
+    await loadData(); render(false);
+    toast("Photo deleted.");
+  }catch(e){ toast(e.message || String(e), false); }
 }
 function openLb(i){ lbIdx=i; showLb(); $("#lb").style.display="flex"; }
 function showLb(){ const p=lbList[lbIdx]; $("#lbi").src=photoUrl(p); $("#lbc").textContent=p.caption||""; }
@@ -188,7 +235,7 @@ function bindLogin(){
   $("#liBtn").onclick = async ()=>{
     const {data,error} = await sb.auth.signInWithPassword({email:$("#liEmail").value.trim(),password:$("#liPass").value});
     if(error){ const m=$("#liMsg"); m.className="msg err"; m.textContent=error.message; return; }
-    user=data.user; location.hash="#/upload"; render();
+    user=data.user; location.hash="#/admin"; render();
   };
 }
 
@@ -204,7 +251,8 @@ function uploadHtml(){
   <div id="newStore" style="display:none">
     <label>New store code</label><input type="text" id="nsCode" placeholder="e.g. UDR_DS_KhedaCircle">
     <label>New store name</label><input type="text" id="nsName" placeholder="e.g. Kheda Circle">
-    <label>Circle</label><input type="text" id="nsCircle" placeholder="e.g. RAJ">
+    <label>Circle</label><input type="text" id="nsCircle" list="circleList" placeholder="Pick existing or type new, e.g. RAJ">
+    <datalist id="circleList">${allCircles().map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
   </div>
   <label>Month</label><input type="month" id="upMonth" value="${new Date().toISOString().slice(0,7)}">
   <label>Photos</label>
@@ -305,14 +353,376 @@ function bindUpload(){
   };
 }
 
+/* ================= Admin panel ================= */
+let adminStoreQuery = "", adminPhotoStore = "All", adminPhotoMonth = "All", adminPhotoQuery = "";
+let editingStoreId = null;
+
+function toast(text, ok=true){
+  const t = $("#toast"); t.textContent = text; t.className = ok ? "" : "err";
+  t.style.display = "block"; clearTimeout(t._h);
+  t._h = setTimeout(()=> t.style.display = "none", 3600);
+}
+function confirmModal(title, body, okLabel="Delete"){
+  return new Promise(res=>{
+    $("#modalTitle").textContent = title;
+    $("#modalBody").textContent = body;
+    $("#modalOk").textContent = okLabel;
+    $("#modal").style.display = "flex";
+    const done = v => { $("#modal").style.display = "none"; res(v); };
+    $("#modalOk").onclick = ()=>done(true);
+    $("#modalCancel").onclick = ()=>done(false);
+    $("#modal").onclick = e => { if(e.target.id === "modal") done(false); };
+  });
+}
+/* Circles live as a field on stores. A brand-new circle with no store yet
+   is remembered in this browser so it can be picked in the store form. */
+function extraCircles(){
+  try { return JSON.parse(localStorage.getItem("sv-circles") || "[]"); } catch(e){ return []; }
+}
+function saveExtraCircles(list){ localStorage.setItem("sv-circles", JSON.stringify([...new Set(list)])); }
+function allCircles(){
+  return [...new Set([...stores.map(s=>s.circle), ...extraCircles()])].sort();
+}
+function circleOptions(selected){
+  return allCircles().map(c=>`<option value="${esc(c)}" ${c===selected?"selected":""}>${esc(c)}</option>`).join("");
+}
+function adminShell(active, content){
+  const item = (hash,label,key)=>`<a href="${hash}" class="${active===key?"active":""}">${label}</a>`;
+  return `
+  <h2>Admin Panel</h2><p class="sub">Logged in as ${esc(user.email||"admin")}</p>
+  <nav class="adminmenu">
+    ${item("#/admin","🏠 Dashboard","dash")}
+    ${item("#/upload","＋ Upload Photos","upload")}
+    ${item("#/admin/stores","🏬 Manage Stores","stores")}
+    ${item("#/admin/circles","⭕ Circles","circles")}
+    ${item("#/admin/photos","🖼 Photos / Delete","photos")}
+    <span class="sp"></span>
+    <a href="#/">👁 View Gallery</a>
+  </nav>
+  ${content}`;
+}
+
+/* ---------- Dashboard ---------- */
+function adminDashHtml(){
+  const months = [...new Set(photos.map(p=>p.month))];
+  const recent = [...photos].filter(p=>p.created_at)
+    .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,10);
+  const storeName = code => stores.find(s=>s.code===code)?.name || code || "";
+  return adminShell("dash", `
+  <div class="statgrid">
+    <div class="stat"><b>${stores.length}</b><small>Stores</small></div>
+    <div class="stat"><b>${allCircles().length}</b><small>Circles</small></div>
+    <div class="stat"><b>${photos.length}</b><small>Total photos</small></div>
+    <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
+  </div>
+  <div class="apanel"><h3>Quick actions</h3>
+    <p class="sub">Common admin work, one tap away.</p>
+    <p class="rowbtns">
+      <a class="btn gold" href="#/upload">＋ Upload Photos</a>
+      <a class="btn plain" href="#/admin/stores">＋ Add Store</a>
+      <a class="btn plain" href="#/admin/circles">＋ Add Circle</a>
+      <a class="btn plain" href="#/admin/photos">🗑 Delete Photos</a>
+    </p></div>
+  <div class="apanel"><h3>Recent uploads</h3>
+  ${recent.length ? `<table class="tbl"><tr><th>Store</th><th>Month</th><th>Caption</th><th>Uploaded</th></tr>
+    ${recent.map(p=>`<tr><td><b>${esc(storeName(p.store_code))}</b><br><small>${esc(p.store_code||"")}</small></td>
+      <td>${monthLabel(p.month)}</td><td>${esc(p.caption||"—")}</td>
+      <td>${esc(String(p.created_at).slice(0,10))}${p.uploaded_by?`<br><small>${esc(p.uploaded_by)}</small>`:""}</td></tr>`).join("")}
+    </table>`
+  : `<p class="sub">No photos uploaded yet. Use Upload Photos to add the first batch.</p>`}
+  </div>`);
+}
+
+/* ---------- Manage Stores ---------- */
+function storePhotoCounts(store){
+  const mine = photos.filter(p=>p.store_code===store.code);
+  const byMonth = {};
+  mine.forEach(p=> byMonth[p.month] = (byMonth[p.month]||0)+1);
+  return { total: mine.length, byMonth };
+}
+function adminStoresHtml(){
+  const q = adminStoreQuery.toLowerCase();
+  const shown = stores.filter(s => (s.name+" "+s.code+" "+s.circle).toLowerCase().includes(q));
+  const editing = stores.find(s=>s.id===editingStoreId);
+  return adminShell("stores", `
+  <div class="apanel"><h3>${editing ? "Edit store" : "Add store"}</h3>
+    <p class="sub">${editing ? "Update name or circle. Store code stays the same." :
+      "New store appears in the gallery as soon as its first photos are uploaded."}</p>
+    <div class="formrow">
+      <div><label>Store code</label>
+        <input type="text" id="asCode" placeholder="e.g. UDR_DS_KhedaCircle"
+          value="${esc(editing?.code||"")}" ${editing?"disabled":""}></div>
+      <div><label>Store name</label>
+        <input type="text" id="asName" placeholder="e.g. Kheda Circle" value="${esc(editing?.name||"")}"></div>
+      <div><label>Circle</label>
+        <select id="asCircle">${circleOptions(editing?.circle)}
+          <option value="__new">＋ Add new circle…</option></select></div>
+      <div id="asNewCircleWrap" style="display:none"><label>New circle name</label>
+        <input type="text" id="asNewCircle" placeholder="e.g. UDR"></div>
+    </div>
+    <p style="margin-top:18px" class="rowbtns">
+      <button class="btn gold" id="asSave">${editing ? "Save changes" : "＋ Add Store"}</button>
+      ${editing ? `<button class="btn plain" id="asCancel">Cancel edit</button>` : ""}
+    </p></div>
+  <div class="apanel"><h3>All stores (${stores.length})</h3>
+    <input type="search" id="asSearch" placeholder="Search store name, code or circle…" value="${esc(adminStoreQuery)}">
+    ${shown.length ? `<div style="overflow-x:auto"><table class="tbl">
+      <tr><th>Store</th><th>Circle</th><th>Photos</th><th>Month-wise</th><th>Actions</th></tr>
+      ${shown.map(s=>{ const c = storePhotoCounts(s); return `<tr>
+        <td><b>${esc(s.name)}</b><br><small>${esc(s.code)}</small></td>
+        <td>${esc(s.circle)}</td><td>${c.total}</td>
+        <td>${Object.keys(c.byMonth).sort().reverse()
+          .map(m=>`${monthLabel(m)}: ${c.byMonth[m]}`).join("<br>") || "—"}</td>
+        <td><div class="rowbtns">
+          <a class="btn sm plain" href="#/store/${encodeURIComponent(s.code)}">View</a>
+          <button class="btn sm plain" onclick="editStore('${s.id}')">Edit</button>
+          <button class="btn sm danger" onclick="deleteStore('${s.id}')">Delete</button>
+        </div></td></tr>`; }).join("")}
+      </table></div>`
+    : `<p class="sub" style="margin-top:14px">No store matches “${esc(adminStoreQuery)}”.</p>`}
+  </div>`);
+}
+function bindAdminStores(){
+  $("#asCircle").onchange = e =>
+    $("#asNewCircleWrap").style.display = e.target.value === "__new" ? "block" : "none";
+  $("#asSearch").addEventListener("input", e=>{
+    adminStoreQuery = e.target.value; render(false);
+    const i = $("#asSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+  });
+  const cancel = $("#asCancel");
+  if(cancel) cancel.onclick = ()=>{ editingStoreId = null; render(); };
+  $("#asSave").onclick = async ()=>{
+    let circle = $("#asCircle").value;
+    if(circle === "__new"){
+      circle = $("#asNewCircle").value.trim().toUpperCase();
+      if(!circle) return toast("Type the new circle name.", false);
+      saveExtraCircles([...extraCircles(), circle]);
+    }
+    const name = $("#asName").value.trim();
+    if(!name) return toast("Store name is required.", false);
+    try{
+      if(editingStoreId){
+        const {error} = await sb.from("stores").update({name, circle}).eq("id", editingStoreId);
+        if(error) throw error;
+        toast(`Store updated — ${name} (${circle} circle).`);
+        editingStoreId = null;
+      } else {
+        const code = $("#asCode").value.trim();
+        if(!code) return toast("Store code is required.", false);
+        if(stores.some(s=>s.code.toLowerCase()===code.toLowerCase()))
+          return toast("A store with this code already exists.", false);
+        const {error} = await sb.from("stores").insert({code, name, circle});
+        if(error) throw error;
+        toast(`Store added — ${name} (${circle} circle). Upload its photos to show it in the gallery.`);
+      }
+      await loadData(); render();
+    }catch(e){ toast(e.message || String(e), false); }
+  };
+}
+function editStore(id){ editingStoreId = id; render(); window.scrollTo(0,0); }
+async function deleteStore(id){
+  const s = stores.find(x=>x.id===id);
+  if(!s) return;
+  const mine = photos.filter(p=>p.store_code===s.code);
+  const ok = await confirmModal(`Delete ${s.name}?`,
+    `This permanently deletes store ${s.code} (${s.circle} circle) and all ${mine.length} of its photo(s) from the database and storage. This cannot be undone.`);
+  if(!ok) return;
+  try{
+    const paths = mine.map(p=>p.storage_path).filter(Boolean);
+    for(let i=0;i<paths.length;i+=100){
+      const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+      if(error) throw error;
+    }
+    let r = await sb.from("photos").delete().eq("store_id", id);
+    if(r.error) throw r.error;
+    r = await sb.from("stores").delete().eq("id", id);
+    if(r.error) throw r.error;
+    if(editingStoreId === id) editingStoreId = null;
+    await loadData(); render();
+    toast(`Store deleted — ${s.name} and ${mine.length} photo(s) removed.`);
+  }catch(e){ toast(e.message || String(e), false); }
+}
+
+/* ---------- Circles ---------- */
+function adminCirclesHtml(){
+  const rows = allCircles().map(c=>{
+    const inCircle = stores.filter(s=>s.circle===c);
+    const photoCount = photos.filter(p=>inCircle.some(s=>s.code===p.store_code)).length;
+    return { c, stores: inCircle, photoCount };
+  });
+  return adminShell("circles", `
+  <div class="apanel"><h3>Add circle</h3>
+    <p class="sub">A circle groups stores in the gallery filter. Add it here, then pick it while adding or editing a store.</p>
+    <div class="formrow">
+      <div><label>Circle name</label>
+        <input type="text" id="acName" placeholder="e.g. UDR"></div>
+    </div>
+    <p style="margin-top:18px"><button class="btn gold" id="acAdd">＋ Add Circle</button></p></div>
+  <div class="apanel"><h3>All circles (${rows.length})</h3>
+    ${rows.length ? `<div style="overflow-x:auto"><table class="tbl">
+      <tr><th>Circle</th><th>Stores</th><th>Photos</th><th>Store names</th><th>Actions</th></tr>
+      ${rows.map(r=>`<tr>
+        <td><b>${esc(r.c)}</b></td><td>${r.stores.length}</td><td>${r.photoCount}</td>
+        <td>${r.stores.map(s=>esc(s.name)).join(", ") || "<small>No store yet</small>"}</td>
+        <td><div class="rowbtns">
+          <button class="btn sm plain" onclick="renameCircle('${esc(r.c)}')">Rename</button>
+          <button class="btn sm danger" onclick="deleteCircle('${esc(r.c)}')">Delete</button>
+        </div></td></tr>`).join("")}
+      </table></div>`
+    : `<p class="sub">No circles yet. Add the first circle above.</p>`}
+  </div>`);
+}
+function bindAdminCircles(){
+  $("#acAdd").onclick = ()=>{
+    const name = $("#acName").value.trim().toUpperCase();
+    if(!name) return toast("Type the circle name.", false);
+    if(allCircles().includes(name)) return toast(`Circle ${name} already exists.`, false);
+    saveExtraCircles([...extraCircles(), name]);
+    render();
+    toast(`Circle added — ${name}. Now pick it while adding or editing a store.`);
+  };
+}
+async function renameCircle(oldName){
+  const next = prompt(`Rename circle ${oldName} to:`, oldName);
+  if(next === null) return;
+  const name = next.trim().toUpperCase();
+  if(!name || name === oldName) return;
+  if(allCircles().includes(name))
+    return toast(`Circle ${name} already exists — move stores to it from Manage Stores instead.`, false);
+  try{
+    const {error} = await sb.from("stores").update({circle:name}).eq("circle", oldName);
+    if(error) throw error;
+    saveExtraCircles(extraCircles().map(c=>c===oldName ? name : c));
+    if(selCircle === oldName) selCircle = name;
+    await loadData(); render();
+    toast(`Circle renamed — ${oldName} → ${name}. All its stores updated.`);
+  }catch(e){ toast(e.message || String(e), false); }
+}
+async function deleteCircle(name){
+  const inCircle = stores.filter(s=>s.circle===name);
+  if(inCircle.length)
+    return toast(`Cannot delete ${name} — ${inCircle.length} store(s) are in this circle. Move or delete those stores first.`, false);
+  const ok = await confirmModal(`Delete circle ${name}?`,
+    "This circle has no stores, so deleting it only removes it from the circle list and gallery filter.");
+  if(!ok) return;
+  saveExtraCircles(extraCircles().filter(c=>c!==name));
+  if(selCircle === name) selCircle = "All";
+  render();
+  toast(`Circle deleted — ${name}.`);
+}
+
+/* ---------- Manage Photos / Delete ---------- */
+function adminPhotosHtml(){
+  const months = [...new Set(photos.map(p=>p.month))].sort().reverse();
+  const q = adminPhotoQuery.toLowerCase();
+  const shown = photos.filter(p =>
+    (adminPhotoStore==="All" || p.store_code===adminPhotoStore) &&
+    (adminPhotoMonth==="All" || p.month===adminPhotoMonth) &&
+    ((p.caption||"")+" "+(p.store_code||"")).toLowerCase().includes(q));
+  const bulkCount = (adminPhotoStore!=="All" && adminPhotoMonth!=="All")
+    ? photos.filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth).length : 0;
+  const storeName = code => stores.find(s=>s.code===code)?.name || code || "";
+  return adminShell("photos", `
+  <div class="apanel"><h3>Photos / Delete</h3>
+    <p class="sub">Filter by store and month, edit captions, delete single photos — or delete a whole store-month batch.</p>
+    <div class="formrow">
+      <div><label>Store</label><select id="apStore">
+        <option value="All">All stores</option>
+        ${stores.map(s=>`<option value="${esc(s.code)}" ${s.code===adminPhotoStore?"selected":""}>${esc(s.name)} (${esc(s.code)})</option>`).join("")}
+      </select></div>
+      <div><label>Month</label><select id="apMonth">
+        <option value="All">All months</option>
+        ${months.map(m=>`<option value="${m}" ${m===adminPhotoMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}
+      </select></div>
+      <div><label>Search caption / code</label>
+        <input type="search" id="apSearch" placeholder="Search…" value="${esc(adminPhotoQuery)}"></div>
+    </div>
+    ${bulkCount ? `<p style="margin-top:18px">
+      <button class="btn danger" id="apBulk">🗑 Delete all ${bulkCount} photo(s) — ${esc(storeName(adminPhotoStore))}, ${monthLabel(adminPhotoMonth)}</button></p>` : ""}
+  </div>
+  <div class="apanel"><h3>${shown.length} photo(s)</h3>
+    ${shown.length ? `<div class="pgrid">${shown.map(p=>`
+      <div class="pcard"><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||"")}" loading="lazy">
+        <div class="pc"><small><b>${esc(storeName(p.store_code))}</b> · ${monthLabel(p.month)}</small>
+        <input type="text" id="cap-${p.id}" value="${esc(p.caption||"")}" placeholder="Caption">
+        <div class="rowbtns">
+          <button class="btn sm plain" onclick="saveCaption('${p.id}')">Save caption</button>
+          <button class="btn sm danger" onclick="adminDeletePhoto('${p.id}')">Delete</button>
+        </div></div></div>`).join("")}</div>`
+    : `<p class="sub">No photos match this filter. Try another store or month.</p>`}
+  </div>`);
+}
+function bindAdminPhotos(){
+  $("#apStore").onchange = e=>{ adminPhotoStore = e.target.value; render(false); };
+  $("#apMonth").onchange = e=>{ adminPhotoMonth = e.target.value; render(false); };
+  $("#apSearch").addEventListener("input", e=>{
+    adminPhotoQuery = e.target.value; render(false);
+    const i = $("#apSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+  });
+  const bulk = $("#apBulk");
+  if(bulk) bulk.onclick = bulkDeletePhotos;
+}
+async function saveCaption(id){
+  const caption = document.getElementById("cap-"+id).value.trim();
+  const {error} = await sb.from("photos").update({caption: caption || null}).eq("id", id);
+  if(error) return toast(error.message, false);
+  const p = photos.find(x=>x.id===id); if(p) p.caption = caption || null;
+  toast("Caption saved.");
+}
+async function adminDeletePhoto(id){
+  const p = photos.find(x=>x.id===id);
+  if(!p) return;
+  const ok = await confirmModal("Delete this photo?",
+    `“${p.caption||"Untitled"}” (${p.store_code}, ${monthLabel(p.month)}) will be permanently deleted from the database and storage.`);
+  if(!ok) return;
+  try{
+    if(p.storage_path){
+      const {error} = await sb.storage.from(BUCKET).remove([p.storage_path]);
+      if(error) throw error;
+    }
+    const {error} = await sb.from("photos").delete().eq("id", id);
+    if(error) throw error;
+    await loadData(); render(false);
+    toast("Photo deleted.");
+  }catch(e){ toast(e.message || String(e), false); }
+}
+async function bulkDeletePhotos(){
+  const store = stores.find(s=>s.code===adminPhotoStore);
+  const mine = photos.filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth);
+  if(!store || !mine.length) return;
+  const ok = await confirmModal(`Delete ${mine.length} photo(s)?`,
+    `All ${mine.length} photo(s) of ${store.name} for ${monthLabel(adminPhotoMonth)} will be permanently deleted from the database and storage. The store itself stays. This cannot be undone.`,
+    `Delete ${mine.length} photos`);
+  if(!ok) return;
+  try{
+    const paths = mine.map(p=>p.storage_path).filter(Boolean);
+    for(let i=0;i<paths.length;i+=100){
+      const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+      if(error) throw error;
+    }
+    const {error} = await sb.from("photos").delete()
+      .eq("store_id", store.id).eq("month", adminPhotoMonth);
+    if(error) throw error;
+    await loadData(); render(false);
+    toast(`Deleted ${mine.length} photo(s) — ${store.name}, ${monthLabel(adminPhotoMonth)}.`);
+  }catch(e){ toast(e.message || String(e), false); }
+}
+
 function render(scroll=true){
   renderTopbar();
   const h=location.hash||"#/";
   const app=$("#app");
   if(h.startsWith("#/store/")){ app.innerHTML=storeHtml(decodeURIComponent(h.slice(8)));
     $("#monthSel")?.addEventListener("change",e=>{selMonth=e.target.value;render();}); }
-  else if(h==="#/login"){ if(user){location.hash="#/upload";return;} app.innerHTML=loginHtml(); bindLogin(); }
-  else if(h==="#/upload"){ if(!user){location.hash="#/login";return;} app.innerHTML=uploadHtml(); bindUpload(); }
+  else if(h==="#/login"){ if(user){location.hash="#/admin";return;} app.innerHTML=loginHtml(); bindLogin(); }
+  else if(h==="#/upload"){ if(!user){location.hash="#/login";return;} app.innerHTML=adminShell("upload",uploadHtml()); bindUpload(); }
+  else if(h==="#/admin" || h.startsWith("#/admin/")){
+    if(!user){location.hash="#/login";return;}
+    if(h==="#/admin/stores"){ app.innerHTML=adminStoresHtml(); bindAdminStores(); }
+    else if(h==="#/admin/circles"){ app.innerHTML=adminCirclesHtml(); bindAdminCircles(); }
+    else if(h==="#/admin/photos"){ app.innerHTML=adminPhotosHtml(); bindAdminPhotos(); }
+    else app.innerHTML=adminDashHtml();
+  }
   else { app.innerHTML=galleryHtml(); bindGallery(); }
   if(scroll) window.scrollTo(0,0);
 }
