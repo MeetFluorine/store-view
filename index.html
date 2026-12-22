@@ -84,6 +84,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .pcard img{width:100%;height:150px;object-fit:cover;display:block;background:#dbe4ec}
 .pcard .pc{padding:10px}
 .pcard small{color:#5a6978;display:block;margin:0 0 8px}
+.bulkbar{background:#fff4f4;border:1.5px solid #e5b4b0;border-radius:12px;padding:14px 16px;margin-top:18px}
+.bulkbar h4{margin:0 0 4px;color:#8f1d17;font-size:15px}
+.bulkbar .rowbtns{flex-wrap:wrap}
+.pcard{position:relative}
+.pcard .selbox{position:absolute;top:8px;left:8px;z-index:2;background:rgba(255,255,255,.95);border-radius:8px;padding:5px 7px;display:flex;align-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.pcard .selbox input{width:18px;height:18px;cursor:pointer;accent-color:#b3261e;margin:0}
+.pcard.selected{outline:3px solid #b3261e;outline-offset:-3px}
 .pcard input[type=text]{width:100%;padding:8px;border:1px solid #c4d0dc;border-radius:8px;font-size:13px;margin:0 0 8px}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0d2b45;color:#fff;padding:13px 22px;border-radius:999px;font-size:15px;display:none;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:92vw;text-align:center}
 #toast.err{background:#b3261e}
@@ -469,7 +476,7 @@ function bindUpload(){
 
 
 /* ================= Store submission form (approval-gated) =================
-   Public form, no login. Checklist (28 items) + 16 mandatory photo
+   Public form, no login. Checklist (29 items) + 17 mandatory photo
    sections. Submission stays 'pending' until admin approves.
    Form photos are lightly resized in the browser (phone photos are
    2-4 MB; resized ~150 KB keeps 1 GB storage for ~8 months).
@@ -485,13 +492,13 @@ const CHECKLIST = [
   { group:"Basic Hygiene", items:[["Washroom",null],["Sweeper",null],["Daily Cleaning",null]] },
   { group:"Consumables", items:[
     ["Inbound Diary",null],["Outbound Diary",null],["Stationary Items",null],
-    ["GST Board",null],["Stamp",null]] }
+    ["GST Board",null],["Stamp",null],["Visitor Register",null]] }
 ];
 const PHOTO_SECTIONS = [
   "Cupboard","Fire Extinguisher","First Aid Kit","Inverter Battery + UPS + Trolly",
   "Notice Board with Stand","Desktop Area with Table Chair","Racks Area",
   "Plastic Pallets Area","Stationary","Inbound Diary","Outbound Diary",
-  "S2W POD File","Move Order POD File","GST Board","Stamp",
+  "S2W POD File","Move Order POD File","GST Board","Stamp","Visitor Register",
   "Full Store Image from Outside"
 ];
 const slugify = t => t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -808,6 +815,7 @@ async function rejectSubmission(id){
 
 /* ================= Admin panel ================= */
 let adminStoreQuery = "", adminPhotoStore = "All", adminPhotoMonth = "All", adminPhotoQuery = "";
+let adminPhotoSelected = new Set();
 let editingStoreId = null;
 
 function toast(text, ok=true){
@@ -1110,12 +1118,17 @@ function adminPhotosHtml(){
     (adminPhotoStore==="All" || p.store_code===adminPhotoStore) &&
     (adminPhotoMonth==="All" || p.month===adminPhotoMonth) &&
     ((p.caption||"")+" "+(p.store_code||"")).toLowerCase().includes(q));
-  const bulkCount = (adminPhotoStore!=="All" && adminPhotoMonth!=="All")
-    ? approvedPhotos().filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth).length : 0;
+  const storeAll = adminPhotoStore!=="All"
+    ? approvedPhotos().filter(p=>p.store_code===adminPhotoStore) : [];
+  const batch = (adminPhotoStore!=="All" && adminPhotoMonth!=="All")
+    ? storeAll.filter(p=>p.month===adminPhotoMonth) : [];
+  const shownIds = new Set(shown.map(p=>p.id));
+  const selectedShown = [...adminPhotoSelected].filter(id=>shownIds.has(id));
+  const allShownSelected = shown.length>0 && selectedShown.length===shown.length;
   const storeName = code => stores.find(s=>s.code===code)?.name || code || "";
   return adminShell("photos", `
   <div class="apanel"><h3>Photos / Delete</h3>
-    <p class="sub">Filter by store and month, edit captions, delete single photos — or delete a whole store-month batch.</p>
+    <p class="sub">Filter by store and month, edit captions, tick photos to delete selected — or delete a whole store / store-month batch in bulk.</p>
     <div class="formrow">
       <div><label>Store</label><select id="apStore">
         <option value="All">All stores</option>
@@ -1128,12 +1141,25 @@ function adminPhotosHtml(){
       <div><label>Search caption / code</label>
         <input type="search" id="apSearch" placeholder="Search…" value="${esc(adminPhotoQuery)}"></div>
     </div>
-    ${bulkCount ? `<p style="margin-top:18px">
-      <button class="btn danger" id="apBulk">🗑 Delete all ${bulkCount} photo(s) — ${esc(storeName(adminPhotoStore))}, ${monthLabel(adminPhotoMonth)}</button></p>` : ""}
+    ${adminPhotoStore!=="All" && storeAll.length ? `<div class="bulkbar">
+      <h4>🗑 Bulk delete — ${esc(storeName(adminPhotoStore))}</h4>
+      <p class="sub">Photos only (database + storage). The store and its checklist submissions stay.</p>
+      <div class="rowbtns">
+        <button class="btn danger" id="apBulkStore">Delete all photos of ${esc(storeName(adminPhotoStore))} (${storeAll.length} photos, all months)</button>
+        ${batch.length ? `<button class="btn danger" id="apBulk">Delete ${esc(storeName(adminPhotoStore))} — ${monthLabel(adminPhotoMonth)} batch (${batch.length})</button>` : ""}
+      </div></div>` : ""}
   </div>
   <div class="apanel"><h3>${shown.length} photo(s)</h3>
+    ${shown.length ? `<div class="rowbtns" style="margin:0 0 14px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer">
+        <input type="checkbox" id="apSelectAll" ${allShownSelected?"checked":""} style="width:18px;height:18px;accent-color:#b3261e"> Select All (${shown.length} shown)</label>
+      <button class="btn sm danger" id="apDeleteSelected" ${selectedShown.length?"":"disabled style=\"opacity:.45\""}>🗑 Delete Selected (${selectedShown.length})</button>
+      ${selectedShown.length ? `<button class="btn sm plain" id="apClearSel">Clear selection</button>` : ""}
+    </div>` : ""}
     ${shown.length ? `<div class="pgrid">${shown.map(p=>`
-      <div class="pcard"><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||"")}" loading="lazy">
+      <div class="pcard ${adminPhotoSelected.has(p.id)?"selected":""}">
+        <label class="selbox" title="Select for bulk delete"><input type="checkbox" class="apSel" data-id="${p.id}" ${adminPhotoSelected.has(p.id)?"checked":""}></label>
+        <img src="${esc(photoUrl(p))}" alt="${esc(p.caption||"")}" loading="lazy">
         <div class="pc"><small><b>${esc(storeName(p.store_code))}</b> · ${monthLabel(p.month)}</small>
         <input type="text" id="cap-${p.id}" value="${esc(p.caption||"")}" placeholder="Caption">
         <div class="rowbtns">
@@ -1151,8 +1177,34 @@ function bindAdminPhotos(){
     const i = $("#apSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
   });
   const bulk = $("#apBulk");
-  if(bulk) bulk.onclick = bulkDeletePhotos;
+  if(bulk) bulk.onclick = ()=>bulkDeleteSet(
+    approvedPhotos().filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth),
+    `${storeNameOf(adminPhotoStore)} — ${monthLabel(adminPhotoMonth)}`);
+  const bulkStore = $("#apBulkStore");
+  if(bulkStore) bulkStore.onclick = ()=>bulkDeleteSet(
+    approvedPhotos().filter(p=>p.store_code===adminPhotoStore),
+    `${storeNameOf(adminPhotoStore)} (all months)`);
+  document.querySelectorAll(".apSel").forEach(cb=>cb.onchange = ()=>{
+    cb.checked ? adminPhotoSelected.add(cb.dataset.id) : adminPhotoSelected.delete(cb.dataset.id);
+    render(false);
+  });
+  const selAll = $("#apSelectAll");
+  if(selAll) selAll.onchange = ()=>{
+    const q = adminPhotoQuery.toLowerCase();
+    approvedPhotos().filter(p =>
+      (adminPhotoStore==="All" || p.store_code===adminPhotoStore) &&
+      (adminPhotoMonth==="All" || p.month===adminPhotoMonth) &&
+      ((p.caption||"")+" "+(p.store_code||"")).toLowerCase().includes(q))
+      .forEach(p=> selAll.checked ? adminPhotoSelected.add(p.id) : adminPhotoSelected.delete(p.id));
+    render(false);
+  };
+  const delSel = $("#apDeleteSelected");
+  if(delSel) delSel.onclick = ()=>bulkDeleteSet(
+    approvedPhotos().filter(p=>adminPhotoSelected.has(p.id)), "selected photos");
+  const clearSel = $("#apClearSel");
+  if(clearSel) clearSel.onclick = ()=>{ adminPhotoSelected.clear(); render(false); };
 }
+function storeNameOf(code){ return stores.find(s=>s.code===code)?.name || code || ""; }
 async function saveCaption(id){
   const caption = document.getElementById("cap-"+id).value.trim();
   const {error} = await sb.from("photos").update({caption: caption || null}).eq("id", id);
@@ -1177,28 +1229,29 @@ async function adminDeletePhoto(id){
     toast("Photo deleted.");
   }catch(e){ toast(e.message || String(e), false); }
 }
-async function bulkDeletePhotos(){
-  const store = stores.find(s=>s.code===adminPhotoStore);
-  const mine = approvedPhotos().filter(p=>p.store_code===adminPhotoStore && p.month===adminPhotoMonth);
-  if(!store || !mine.length) return;
+async function bulkDeleteSet(mine, label){
+  if(!mine.length) return;
   const ok = await confirmModal(`Delete ${mine.length} photo(s)?`,
-    `All ${mine.length} photo(s) of ${store.name} for ${monthLabel(adminPhotoMonth)} will be permanently deleted from the database and storage. The store itself stays. This cannot be undone.`,
+    `All ${mine.length} photo(s) — ${label} — will be permanently deleted from the database and storage. The store itself and checklist submissions stay. This cannot be undone.`,
     `Delete ${mine.length} photos`);
   if(!ok) return;
   try{
+    toast(`Deleting ${mine.length} photo(s)…`);
     const paths = mine.map(p=>p.storage_path).filter(Boolean);
     for(let i=0;i<paths.length;i+=100){
       const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
       if(error) throw error;
     }
-    const {error} = await sb.from("photos").delete()
-      .in("id", mine.map(p=>p.id));
-    if(error) throw error;
+    for(let i=0;i<mine.length;i+=100){
+      const {error} = await sb.from("photos").delete()
+        .in("id", mine.slice(i,i+100).map(p=>p.id));
+      if(error) throw error;
+    }
+    mine.forEach(p=>adminPhotoSelected.delete(p.id));
     await loadData(); render(false);
-    toast(`Deleted ${mine.length} photo(s) — ${store.name}, ${monthLabel(adminPhotoMonth)}.`);
+    toast(`Deleted ${mine.length} photo(s) — ${label}.`);
   }catch(e){ toast(e.message || String(e), false); }
 }
-
 function render(scroll=true){
   renderTopbar();
   const h=location.hash||"#/";
