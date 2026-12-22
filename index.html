@@ -208,7 +208,7 @@ function renderTopbar(){
   const submitBtn = configured ? `<a class="btn gold" href="#/submit">📷 Submit Photos</a>` : "";
   $("#topbar").innerHTML = user
     ? `${submitBtn}<a class="btn gold" href="#/admin">⚙ Admin Panel${pendingSubmissions().length?` (${pendingSubmissions().length})`:""}</a><a class="btn ghost" href="#/upload">＋ Upload Photos</a><button class="btn ghost" onclick="logout()">Logout</button>`
-    : (configured ? `${submitBtn}<a class="btn ghost" href="#/login">Admin Login</a>` : "");
+    : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : "");
 }
 async function logout(){ await sb.auth.signOut(); user=null; location.hash="#/"; render(); }
 
@@ -692,6 +692,7 @@ function adminSubmissionsHtml(){
       : esc(x.status)}</td>
     <td><a class="btn sm plain" href="#/admin/submissions/${encodeURIComponent(x.id)}">${x.status==="pending"?"Review":"View"}</a></td></tr>`; };
   return adminShell("submissions", `
+  ${submitLinkPanelHtml()}
   <div class="apanel"><h3>📥 Pending Submissions (${pending.length})</h3>
     <p class="sub">Store users submit checklist + photos from the Submit Photos form. Approve to make it live store-wise and month-wise; reject deletes its photos.</p>
     ${pending.length ? `<div style="overflow-x:auto"><table class="tbl">
@@ -853,6 +854,22 @@ function adminShell(active, content){
 }
 
 
+
+const submitLink = () => location.origin + location.pathname + "#/submit";
+async function copySubmitLink(){
+  try{ await navigator.clipboard.writeText(submitLink()); toast("Submit form link copied"); }
+  catch(e){ const i=$("#submitLinkInput"); if(i){ i.select(); document.execCommand("copy"); toast("Submit form link copied"); } }
+}
+function submitLinkPanelHtml(){
+  return `<div class="apanel"><h3>🔗 Submit Form Link (for store users)</h3>
+    <p class="sub">Share this direct link with store users to submit their checklist and photographs. It is <b>not shown on the public gallery</b> — clients only see the gallery and Admin Login.</p>
+    <p class="rowbtns" style="align-items:center">
+      <input id="submitLinkInput" readonly value="${esc(submitLink())}" style="flex:1;min-width:260px;padding:10px 12px;border:1px solid #c9d4e2;border-radius:10px;font-size:14px;background:#f4f7fb;color:#0b2a4a">
+      <button class="btn gold" onclick="copySubmitLink()">📋 Copy Link</button>
+      <a class="btn plain" href="#/submit">👁 Open Form</a>
+    </p></div>`;
+}
+
 function storagePanelHtml(){
   // Estimate only: photos table has no size column. Original-quality
   // uploads measured ~183KB avg on the Dec 2026 set.
@@ -884,6 +901,7 @@ function adminDashHtml(){
     <div class="stat"><b>${pendingSubmissions().length}</b><small>Pending submissions</small></div>
     <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
   </div>
+  ${submitLinkPanelHtml()}
   ${storagePanelHtml()}
   <div class="apanel"><h3>Quick actions</h3>
     <p class="sub">Common admin work, one tap away.</p>
