@@ -171,6 +171,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .circlechecks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .circlechecks label{display:flex;gap:6px;align-items:center;border:1px solid #c4d0dc;border-radius:999px;padding:6px 12px;font-weight:normal;cursor:pointer}
 .reviewbar{position:sticky;bottom:0;background:#0b2a4a;color:#fff;border-radius:12px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 -4px 18px rgba(0,0,0,.25);z-index:5}
+figure.pendingph{border:2px dashed #c4d0dc;box-shadow:none;background:#f7fafc}
+figure.pendingph .phblank{height:300px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:#8a97a5;text-align:center;padding:20px}
+figure.pendingph .phblank .ic{font-size:40px}
+figure.pendingph figcaption{color:#5a6978}
+figure.pendingph figcaption small{display:block;font-weight:normal;letter-spacing:0;margin-top:4px;color:#b45309}
+.lockedbox{background:#f4f7fb;border:1px solid #dbe4ec;border-radius:12px;padding:12px 16px;margin:0 0 16px}
+.lockedbox summary{cursor:pointer;font-weight:bold;color:#0d2b45}
+.lockedbox ul{margin:10px 0 4px;padding-left:20px;color:#41505f;font-size:14px;line-height:1.7}
 .scopebanner{background:#fdf6e3;border:1px solid #e5c07b;border-radius:12px;padding:12px 16px;margin:0 0 16px}
 </style></head><body>
 <header>
@@ -211,6 +219,7 @@ const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
 const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 let stores = [], photos = [], submissions = [], user = null, justUpdated = null;
+let pendingSections = []; // retake/pending sections of partially-approved submissions (placeholders)
 let profile = null, profiles = [], profileState = "legacy"; // legacy = profiles table not yet created
 const isAdmin = () => profileState === "legacy" || profile?.role === "admin";
 const myCircles = () => isAdmin() ? null : (profile?.circles || []);
@@ -277,6 +286,14 @@ async function loadData(){
     submissions = sub.error ? [] : sub.data.map(x=>({...x, store_code:x.stores?.code}));
     const _mc = myCircles();
     if(_mc) submissions = submissions.filter(x=>_mc.includes(x.stores?.circle));
+    // Placeholder sections for partially-approved submissions. RPC returns
+    // section names only (no photo path/remark) so public gallery can show
+    // blank cards. Graceful before SQL 05 is run: no placeholders.
+    pendingSections = [];
+    try{
+      const pr = await sb.rpc("get_pending_photo_sections");
+      if(!pr.error && Array.isArray(pr.data)) pendingSections = pr.data;
+    }catch(e){}
   }
   const months = [...new Set(approvedPhotos().map(p=>p.month))].sort().reverse();
   if(!selMonth || !months.includes(selMonth)) selMonth = months[0] || new Date().toISOString().slice(0,7);
@@ -284,6 +301,26 @@ async function loadData(){
 /* Only approved photos are public. Pre-migration rows have no status. */
 const approvedPhotos = () => photos.filter(p=>!p.status || p.status==="approved");
 const pendingSubmissions = () => submissions.filter(x=>x.status==="pending" || x.status==="retake_pending");
+/* Sections awaiting retake/re-review on a partially-approved submission.
+   Public: from RPC (section only). Logged-in: also from loaded photos,
+   with remark (admin/manager detail only). Old wrong photo never shown. */
+function pendingSectionsFor(code, month){
+  const map = new Map();
+  pendingSections.filter(x=>x.store_code===code && x.month===month)
+    .forEach(x=>map.set(x.section,{section:x.section,status:x.status,remark:""}));
+  if(user){
+    const subs = submissions.filter(x=>x.store_code===code && x.month===month &&
+      (x.status==="pending"||x.status==="retake_pending"));
+    subs.forEach(sub=>{
+      const mine = photos.filter(ph=>ph.submission_id===sub.id);
+      if(!mine.some(ph=>ph.status==="approved")) return; // partially approved only
+      mine.filter(ph=>ph.status==="retake"||ph.status==="pending")
+        .forEach(ph=>map.set(ph.section||ph.caption,
+          {section:ph.section||ph.caption,status:ph.status,remark:ph.review_remark||""}));
+    });
+  }
+  return [...map.values()];
+}
 function monthsList(){
   const ms = new Set(approvedPhotos().map(p=>p.month));
   ms.add(new Date().toISOString().slice(0,7));
@@ -341,6 +378,8 @@ function storeHtml(code){
   const s = stores.find(x=>x.code===code);
   if(!s) return `<div class="empty"><h2>Store not found</h2><p><a class="backbtn" href="#/"><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>Back to stores</a></p></div>`;
   const list = approvedPhotos().filter(p=>p.store_code===code && p.month===selMonth);
+  const pend = pendingSectionsFor(code, selMonth)
+    .filter(x=>!list.some(p=>(p.section||p.caption)===x.section));
   lbList = list;
   $("#coverMonth").textContent = monthLabel(selMonth);
   return `
@@ -348,9 +387,31 @@ function storeHtml(code){
   ${controlsHtml()}
   <h2>${esc(s.name)}</h2><p class="sub">${esc(s.code)} · ${esc(s.circle)} circle</p>
   ${checklistViewHtml(code)}
-  ${list.length ? `<div class="grid">${list.map((p,i)=>`
+  ${(list.length||pend.length) ? `<div class="grid">${(()=>{
+      // Section order when placeholders exist: approved live + blank pending
+      // cards in their section slots; extra (admin upload) photos after.
+      if(!pend.length) return list.map((p,i)=>`
     <figure><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||s.name)}" loading="lazy" onclick="openLb(${i})">
-    <figcaption>${esc((p.section||p.caption||"").toUpperCase())}</figcaption></figure>`).join("")}</div>`
+    <figcaption>${esc((p.section||p.caption||"").toUpperCase())}</figcaption></figure>`).join("");
+      const bySec = {}; list.forEach(p=>{ const k=p.section||p.caption||""; if(PHOTO_SECTIONS.includes(k) && !bySec[k]) bySec[k]=p; });
+      const pendBySec = {}; pend.forEach(x=>pendBySec[x.section]=x);
+      const used = new Set();
+      let html = PHOTO_SECTIONS.map(sec=>{
+        const p = bySec[sec];
+        if(p){ used.add(p); return `
+    <figure><img src="${esc(photoUrl(p))}" alt="${esc(sec)}" loading="lazy" onclick="openLb(${list.indexOf(p)})">
+    <figcaption>${esc(sec.toUpperCase())}</figcaption></figure>`; }
+        const x = pendBySec[sec];
+        if(x) return `
+    <figure class="pendingph"><div class="phblank"><span class="ic">📷</span><span>Photo pending</span></div>
+    <figcaption>${esc(sec.toUpperCase())}<small>Photo pending — retake requested${user&&x.remark?` · Remark: ${esc(x.remark)}`:""}</small></figcaption></figure>`;
+        return "";
+      }).join("");
+      html += list.filter(p=>!used.has(p)).map(p=>`
+    <figure><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||s.name)}" loading="lazy" onclick="openLb(${list.indexOf(p)})">
+    <figcaption>${esc((p.section||p.caption||"").toUpperCase())}</figcaption></figure>`).join("");
+      return html;
+    })()}</div>`
   : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>${esc(s.name)} has no photographs for this month yet.</p></div>`}`;
 }
 function openLb(i){ lbIdx=i; showLb(); $("#lb").style.display="flex"; }
@@ -738,14 +799,14 @@ function checklistViewHtml(code){
   const s = stores.find(x=>x.code===code);
   if(!s) return "";
   const sub = submissions
-    .filter(x=>x.store_code===code && x.month===selMonth && x.status==="approved")
+    .filter(x=>x.store_code===code && x.month===selMonth && (x.status==="approved"||x.status==="retake_pending"))
     .sort((a,b)=>String(b.reviewed_at||b.created_at).localeCompare(String(a.reviewed_at||a.created_at)))[0];
   if(!sub || !Array.isArray(sub.checklist) || !sub.checklist.length) return "";
   return `<div class="chkcollapse">
   <button class="chkhead" onclick="toggleChecklist(this)" aria-expanded="false">
     <h2>Store Checklist — ${monthLabel(selMonth)}</h2><span class="tog">+</span></button>
   <div class="chkbody">
-  <p class="sub">Submitted by ${esc(sub.submitted_by||"")} · approved by admin</p>
+  <p class="sub">Submitted by ${esc(sub.submitted_by||"")} · ${sub.status==="approved"?"approved":"partially approved — retake pending"}</p>
   <div class="chkview">${CHECKLIST.map(g=>{
     const items = sub.checklist.filter(c=>c.group===g.group);
     if(!items.length) return "";
@@ -796,10 +857,10 @@ function adminSubmissionsHtml(){
 let reviewState = null;
 function initReview(sub){
   reviewState = { id:sub.id, photos:{}, checklist:{} };
-  photos.filter(p=>p.submission_id===sub.id).forEach(p=>{
-    reviewState.photos[p.id] = {
-      decision: p.status==="retake" ? "retake" : "approve",
-      remark: p.review_remark || "" };
+  // Only pending (new / retake-resubmitted) photos are re-reviewed.
+  // Already-approved stay live locked; retake-waiting stay with store user.
+  photos.filter(p=>p.submission_id===sub.id && p.status==="pending").forEach(p=>{
+    reviewState.photos[p.id] = { decision:"approve", remark:"" };
   });
   (sub.checklist||[]).forEach(c=>{
     reviewState.checklist[c.item] = { flag: !!c.correction, remark: c.correction_remark || "" };
@@ -851,6 +912,10 @@ function adminSubmissionReviewHtml(id){
   mine.forEach(p=> bySection[p.section||p.caption||""] = p);
   const missing = PHOTO_SECTIONS.filter(sec=>!bySection[sec]);
   const reviewable = sub.status==="pending" || sub.status==="retake_pending";
+  const toReview = mine.filter(ph=>ph.status==="pending");
+  const alreadyApproved = mine.filter(ph=>ph.status==="approved");
+  const retakeWaiting = mine.filter(ph=>ph.status==="retake");
+  const isReReview = alreadyApproved.length>0;
   if(reviewable) initReview(sub);
   const c = reviewable ? reviewCounts() : {approve:0,retake:0,flags:0};
   return adminShell("submissions", `
@@ -860,13 +925,17 @@ function adminSubmissionReviewHtml(id){
       · Status: <b>${esc(sub.status)}</b>
       ${submissionFlags(sub).map(f=>`<span class="flag">${esc(f)}</span>`).join(" ")}</p>
     <p class="rowbtns"><a class="btn sm plain" href="#/admin/submissions">← All submissions</a>
-    ${reviewable ? `
-      <button class="btn sm gold" onclick="approveSubmission('${sub.id}')">✓ Approve all — make live</button>
-      <button class="btn sm danger" onclick="rejectSubmission('${sub.id}')">✗ Reject all — delete photos</button>` : ""}
+    ${reviewable && toReview.length ? `
+      <button class="btn sm gold" onclick="approveSubmission('${sub.id}')">✓ Approve pending (${toReview.length}) — make live</button>
+      <button class="btn sm danger" onclick="rejectSubmission('${sub.id}')">✗ Reject pending (${toReview.length}) — delete pending photos</button>` : ""}
     </p>
-    ${reviewable ? `<p class="sub">Har photo par <b>✓ Approve</b> ya <b>↻ Retake</b> chuno. Approved photos live ho jayengi; retake wali pending rahengi aur store user ko sirf unhi ka retake link mail hoga. Checklist me galti ho to <b>Correction</b> tick karke remark likho.</p>` : ""}
+    ${reviewable && toReview.length ? `<p class="sub">${isReReview
+      ? `Sirf <b>${toReview.length} retake-resubmitted photo(s)</b> re-review karni hain. ${alreadyApproved.length} already approved photo(s) live hain aur locked hain — dobara review nahi hongi.`
+      : `Har photo par <b>✓ Approve</b> ya <b>↻ Retake</b> chuno. Approved photos live ho jayengi; retake wali pending rahengi aur store user ko sirf unhi ka retake link mail hoga.`} Checklist me galti ho to <b>Correction</b> tick karke remark likho.</p>` : ""}
+    ${reviewable && !toReview.length ? `<p class="sub"><b>Nothing to review right now.</b> ${alreadyApproved.length} photo(s) already approved and live. ${retakeWaiting.length} photo(s) retake ke liye store user ke paas pending hain — resubmit hote hi sirf wahi yahan re-review ke liye aayengi.</p>` : ""}
     ${missing.length ? `<p class="sub" style="color:#b3261e"><b>Missing photos:</b> ${missing.map(esc).join(", ")}</p>` : ""}
   </div>
+  ${isReReview?`<details class="lockedbox"><summary>Checklist (${(sub.checklist||[]).filter(x=>x.correction).length} correction pending) — tap to view</summary>`:""}
   <div class="chkview">${CHECKLIST.map(g=>{
     const items = (sub.checklist||[]).filter(x=>x.group===g.group);
     if(!items.length) return "";
@@ -882,8 +951,16 @@ function adminSubmissionReviewHtml(id){
           value="${esc(x.correction_remark||"")}"
           oninput="setChecklistRemark('${esc(x.item)}', this.value)">`:""}`).join("")}
     </div>`; }).join("")}</div>
-  <div class="apanel"><h3>Photos (${mine.length}/${PHOTO_SECTIONS.length})</h3>
-    <div class="pgrid">${PHOTO_SECTIONS.map(sec=>{ const ph = bySection[sec];
+  ${isReReview?"</details>":""}
+  ${alreadyApproved.length?`<details class="lockedbox"><summary>🔒 Already approved &amp; live (${alreadyApproved.length}) — locked, no re-review needed</summary>
+    <ul>${alreadyApproved.map(ph=>`<li>✓ ${esc(ph.section||ph.caption||"")}</li>`).join("")}</ul></details>`:""}
+  ${retakeWaiting.length?`<details class="lockedbox"><summary>↻ Retake pending with store user (${retakeWaiting.length})</summary>
+    <ul>${retakeWaiting.map(ph=>`<li>${esc(ph.section||ph.caption||"")}${ph.review_remark?` — ${esc(ph.review_remark)}`:""}</li>`).join("")}</ul></details>`:""}
+  <div class="apanel"><h3>${reviewable?`Photos to review (${toReview.length})`:`Photos (${mine.length}/${PHOTO_SECTIONS.length})`}</h3>
+    <div class="pgrid">${(reviewable
+      ? PHOTO_SECTIONS.filter(sec=>toReview.some(ph=>(ph.section||ph.caption)===sec))
+      : PHOTO_SECTIONS).map(sec=>{ const ph = reviewable
+        ? toReview.find(x=>(x.section||x.caption)===sec) : bySection[sec];
       if(!ph) return `<div class="pcard"><div class="pc"><small><b>${esc(sec)}</b><br>Missing</small></div></div>`;
       const d = reviewable ? reviewState.photos[ph.id].decision : ph.status;
       return `<div class="pcard ${d==="retake"?"retake":d==="approve"||d==="approved"?"approvedcard":""}" data-review-photo="${ph.id}">
@@ -901,7 +978,7 @@ function adminSubmissionReviewHtml(id){
         : (ph.review_remark?`<small style="color:#b45309">Remark: ${esc(ph.review_remark)}</small>`:"")}
         </div></div>`;
     }).join("")}</div></div>
-  ${reviewable?`<div class="reviewbar"><b id="reviewCounts">${c.approve} approved · ${c.retake} retake · ${c.flags} checklist correction</b>
+  ${reviewable && toReview.length?`<div class="reviewbar"><b id="reviewCounts">${c.approve} approved · ${c.retake} retake · ${c.flags} checklist correction</b>
     <button class="btn gold" onclick="submitReview('${sub.id}')">Submit Review</button></div>`:""}`);
 }
 async function submitReview(id){
@@ -909,9 +986,13 @@ async function submitReview(id){
   if(!sub || !reviewState || reviewState.id!==id) return;
   const st = stores.find(s=>s.code===sub.store_code);
   const mine = photos.filter(p=>p.submission_id===id);
-  const c = reviewCounts();
+  const c = reviewCounts(); // only pending photos under review
+  const alreadyApproved = mine.filter(ph=>ph.status==="approved").length;
+  const waitingRetake = mine.filter(ph=>ph.status==="retake");
+  const totalApproved = alreadyApproved + c.approve;
+  const totalRetake = waitingRetake.length + c.retake;
   const ok = await confirmModal("Submit this review?",
-    `${c.approve} photo(s) will go live. ${c.retake} photo(s) + ${c.flags} checklist item(s) will go back to the store user for retake/correction on official email.`,
+    `${c.approve} photo(s) will go live (${totalApproved} total live). ${totalRetake} photo(s) + ${c.flags} checklist item(s) will go back to the store user for retake/correction on official email.`,
     "Submit Review");
   if(!ok) return;
   try{
@@ -941,13 +1022,14 @@ async function submitReview(id){
       correction: !!reviewState.checklist[x.item]?.flag,
       correction_remark: reviewState.checklist[x.item]?.flag
         ? (reviewState.checklist[x.item].remark||"") : ""}));
-    const needsRetake = c.retake>0 || c.flags>0;
+    const needsRetake = totalRetake>0 || c.flags>0;
     const token = needsRetake ? crypto.randomUUID() : null;
     const {error} = await sb.from("submissions").update({
       status: needsRetake ? "retake_pending" : "approved",
       checklist, retake_token: token, reviewed_at: now }).eq("id", id);
     if(error) throw error;
     const remarks = [
+      ...waitingRetake.map(ph=>({section:ph.section||ph.caption, remark:ph.review_remark||""})),
       ...mine.filter(ph=>reviewState.photos[ph.id]?.decision==="retake")
         .map(ph=>({section:ph.section||ph.caption, remark:reviewState.photos[ph.id].remark||""})),
       ...checklist.filter(x=>x.correction)
@@ -956,14 +1038,14 @@ async function submitReview(id){
       notify({type:"reviewed", to:[contactOf(sub)], cc:routing.all,
       store:st?.name||sub.store_code, storeCode:sub.store_code, circle:st?.circle||"",
       month:monthLabel(sub.month), submittedBy:sub.submitted_by,
-      approvedCount:c.approve, retakeCount:c.retake, checklistFlags:c.flags,
+      approvedCount:totalApproved, retakeCount:totalRetake, checklistFlags:c.flags,
       remarks, retakeLink: token ? siteLink("#/retake/"+token) : "",
       galleryLink: siteLink("#/store/"+encodeURIComponent(sub.store_code||""))}); }
     justUpdated = sub.store_code; selMonth = sub.month;
     await loadData();
     location.hash = "#/admin/submissions"; render();
     toast(needsRetake
-      ? `Review submitted ✓ ${c.approve} live, ${c.retake} retake — link mailed to ${contactOf(sub)}.`
+      ? `Review submitted ✓ ${totalApproved} live, ${totalRetake} retake — link mailed to ${contactOf(sub)}.`
       : `Approved ✓ ${st?.name||sub.store_code} fully live for ${monthLabel(sub.month)}.`);
   }catch(e){ toast(e.message || String(e), false); }
 }
@@ -981,60 +1063,95 @@ async function removeSubmissionPhotos(sub){
   return mine.length;
 }
 async function approveSubmission(id){
+  // Pending-only scope: already-approved stay live, retake-waiting stay pending.
   const sub = submissions.find(x=>x.id===id);
   if(!sub) return;
   const st = stores.find(s=>s.code===sub.store_code);
+  const mine = photos.filter(p=>p.submission_id===id);
+  const pend = mine.filter(p=>p.status==="pending");
+  const waiting = mine.filter(p=>p.status==="retake");
   const prev = submissions.filter(x=>x.id!==id && x.store_code===sub.store_code &&
     x.month===sub.month && x.status==="approved");
-  const ok = await confirmModal("Approve this submission?",
-    `${st?.name||sub.store_code} checklist + photos for ${monthLabel(sub.month)} will go live on the site.` +
-    (prev.length ? ` The previous approved submission for this store-month will be replaced and its photos deleted. Admin direct uploads stay.` : ""),
+  const ok = await confirmModal("Approve pending photos?",
+    `${pend.length} pending photo(s) of ${st?.name||sub.store_code} for ${monthLabel(sub.month)} will go live.` +
+    (waiting.length ? ` ${waiting.length} retake photo(s) stay pending with the store user.` : "") +
+    (prev.length ? ` Previous approved submission's same sections will be replaced. Admin direct uploads stay.` : ""),
     "Approve");
   if(!ok) return;
   try{
-    let r = await sb.from("photos").update({status:"approved"}).eq("submission_id", id);
+    let r = await sb.from("photos").update({status:"approved",review_remark:null})
+      .eq("submission_id", id).eq("status","pending");
     if(r.error) throw r.error;
+    const done = !waiting.length && !(sub.checklist||[]).some(x=>x.correction);
+    const newStatus = done ? "approved" : "retake_pending";
     r = await sb.from("submissions")
-      .update({status:"approved", retake_token:null, reviewed_at:new Date().toISOString()}).eq("id", id);
+      .update({status:newStatus, retake_token:done?null:sub.retake_token,
+        reviewed_at:new Date().toISOString()}).eq("id", id);
     if(r.error && /retake_token|column/i.test(r.error.message||""))
       r = await sb.from("submissions")
-        .update({status:"approved", reviewed_at:new Date().toISOString()}).eq("id", id);
+        .update({status:newStatus, reviewed_at:new Date().toISOString()}).eq("id", id);
     if(r.error) throw r.error;
+    // Replace only newly-approved sections of previous approved submission
+    const secs = pend.map(ph=>ph.section||ph.caption);
     for(const old of prev){
-      await removeSubmissionPhotos(old);
-      await sb.from("submissions")
+      const oldPhotos = photos.filter(ph=>ph.submission_id===old.id &&
+        secs.includes(ph.section||ph.caption));
+      const paths = oldPhotos.map(ph=>ph.storage_path).filter(Boolean);
+      if(paths.length) await sb.storage.from(BUCKET).remove(paths);
+      for(const op of oldPhotos) await sb.from("photos").delete().eq("id", op.id);
+      if(done) await sb.from("submissions")
         .update({status:"rejected", reviewed_at:new Date().toISOString()}).eq("id", old.id);
     }
-    if(contactOf(sub).includes("@")){ const routing = await managerRouting(st?.circle||"");
+    if(done && contactOf(sub).includes("@")){ const routing = await managerRouting(st?.circle||"");
       notify({type:"reviewed", to:[contactOf(sub)], cc:routing.all,
       store:st?.name||sub.store_code, storeCode:sub.store_code, circle:st?.circle||"",
       month:monthLabel(sub.month), submittedBy:sub.submitted_by,
-      approvedCount:photos.filter(p=>p.submission_id===id).length,
+      approvedCount:mine.filter(ph=>ph.status==="approved").length + pend.length,
       retakeCount:0, checklistFlags:0, remarks:[], retakeLink:"",
       galleryLink:siteLink("#/store/"+encodeURIComponent(sub.store_code||""))}); }
     justUpdated = sub.store_code; selMonth = sub.month;
     await loadData();
     location.hash = "#/admin/submissions"; render();
-    toast(`Approved ✓ ${st?.name||sub.store_code} is live for ${monthLabel(sub.month)}.`);
+    toast(done
+      ? `Approved ✓ ${st?.name||sub.store_code} is live for ${monthLabel(sub.month)}.`
+      : `Approved ✓ ${pend.length} photo(s) live. ${waiting.length} retake still pending.`);
   }catch(e){ toast(e.message || String(e), false); }
 }
 async function rejectSubmission(id){
+  // Pending-only scope: approved photos stay live, retake-waiting untouched.
   const sub = submissions.find(x=>x.id===id);
   if(!sub) return;
   const st = stores.find(s=>s.code===sub.store_code);
-  const count = photos.filter(p=>p.submission_id===id).length;
-  const ok = await confirmModal("Reject this submission?",
-    `${st?.name||sub.store_code} submission for ${monthLabel(sub.month)} by ${sub.submitted_by} will be rejected and its ${count} photo(s) permanently deleted from storage.`,
+  const mine = photos.filter(p=>p.submission_id===id);
+  const pend = mine.filter(p=>p.status==="pending");
+  const approved = mine.filter(p=>p.status==="approved");
+  const waiting = mine.filter(p=>p.status==="retake");
+  const ok = await confirmModal("Reject pending photos?",
+    `${pend.length} pending photo(s) of ${st?.name||sub.store_code} for ${monthLabel(sub.month)} by ${sub.submitted_by} will be permanently deleted from storage.` +
+    (approved.length ? ` ${approved.length} already-approved photo(s) stay live.` : "") +
+    (waiting.length ? ` ${waiting.length} retake photo(s) stay pending.` : ""),
     "Reject");
   if(!ok) return;
   try{
-    await removeSubmissionPhotos(sub);
+    const paths = pend.map(ph=>ph.storage_path).filter(Boolean);
+    for(let i=0;i<paths.length;i+=100){
+      const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+      if(error) throw error;
+    }
+    if(pend.length){
+      const {error} = await sb.from("photos").delete()
+        .eq("submission_id", id).eq("status","pending");
+      if(error) throw error;
+    }
+    const newStatus = waiting.length || (sub.checklist||[]).some(x=>x.correction)
+      ? "retake_pending" : (approved.length ? "approved" : "rejected");
     const {error} = await sb.from("submissions")
-      .update({status:"rejected", reviewed_at:new Date().toISOString()}).eq("id", id);
+      .update({status:newStatus, reviewed_at:new Date().toISOString()}).eq("id", id);
     if(error) throw error;
     await loadData();
     location.hash = "#/admin/submissions"; render();
-    toast(`Rejected — ${st?.name||sub.store_code} submission and ${count} photo(s) deleted.`);
+    toast(`Rejected — ${pend.length} pending photo(s) deleted.` +
+      (approved.length ? ` ${approved.length} approved stay live.` : ""));
   }catch(e){ toast(e.message || String(e), false); }
 }
 

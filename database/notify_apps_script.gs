@@ -1,5 +1,6 @@
 /**
  * Store View — email notifications (free, sends from your Gmail).
+ * Professional English HTML mails with tables.
  *
  * SETUP (one time, ~2 minutes):
  * 1. script.google.com -> New project -> paste this whole file.
@@ -7,13 +8,20 @@
  *    Execute as: Me | Who has access: Anyone. Deploy, authorize.
  * 3. Copy the Web App URL (https://script.google.com/macros/s/.../exec).
  * 4. Paste it in index.html as NOTIFY_WEBHOOK_URL and push/merge.
- *    (Ya Jarvis ko URL bhej do, wo daal dega.)
+ *
+ * UPDATE (when this file changes):
+ * Deploy -> Manage deployments -> Edit (pencil) -> Version: New version -> Deploy.
+ * The Web App URL stays the same, nothing changes on the site.
  *
  * Events from the site:
- *  - submitted           -> TO Circle Head, CC AM + Admin (CH na ho to TO Admin)
- *  - reviewed            -> TO store user, CC CH / AM / Admin: approved count + retake link
- *  - retake_resubmitted  -> CH / AM / Admin: dobara review link
+ *  - submitted           -> TO Circle Head, CC AM + Admin (Admin if no CH yet)
+ *  - reviewed            -> TO store user, CC CH / AM / Admin
+ *  - retake_resubmitted  -> TO Circle Head, CC AM + Admin
  */
+
+var NAVY = "#0b2a4a";
+var GOLD = "#c9a227";
+var TABLE_HEAD = "#33475b"; /* dark slate-navy, as in user's reference table */
 
 function doPost(e) {
   try {
@@ -22,68 +30,188 @@ function doPost(e) {
     var cc = (d.cc || []).filter(function (x) { return x; }).join(",");
     if (!to) return ok({ skipped: "no recipients" });
 
-    var subject = "", lines = [];
-    if (d.type === "submitted") {
-      subject = "[Store View] New submission to approve — " + d.store +
-                " (" + d.circle + ") · " + d.month;
-      lines = [
-        "Dear Team,", "",
-        d.submittedBy + " (" + (d.submitterEmail || "") + ") ne " + d.store +
-          " (" + d.storeCode + ", " + d.circle + " circle) ki checklist + photos " +
-          d.month + " ke liye submit ki hain.", "",
-        "Review / approve karne ke liye yahan click karo:",
-        d.approveLink, "",
-        "Sahi photos Approve karo, galat wali Retake mark karo — store user ko retake link auto mail ho jayega."
-      ];
-    } else if (d.type === "retake_resubmitted") {
-      subject = "[Store View] Retake resubmitted — " + d.store +
-                " (" + d.circle + ") · " + d.month;
-      lines = [
-        "Dear Team,", "",
-        d.store + " (" + d.storeCode + ", " + d.circle + " circle) ne retake photos " +
-          d.month + " ke liye dobara submit kar di hain.", "",
-        "Dobara review karne ke liye yahan click karo:",
-        d.approveLink
-      ];
-    } else if (d.type === "reviewed") {
-      var pending = (d.retakeCount || 0) + (d.checklistFlags || 0);
-      subject = pending > 0
-        ? "[Store View] Photos reviewed — retake needed · " + d.store + " · " + d.month
-        : "[Store View] Submission approved ✓ · " + d.store + " · " + d.month;
-      lines = [
-        "Dear " + (d.submittedBy || "Team") + ",", "",
-        "Aapki " + d.store + " (" + d.circle + " circle) submission " + d.month +
-          " review ho gayi hai.",
-        "Approved photos: " + (d.approvedCount || 0) +
-          (pending > 0
-            ? " · Retake / correction pending: " + pending
-            : " · Sab approved hai, site par live hai ✓"), ""
-      ];
-      if (d.remarks && d.remarks.length) {
-        lines.push("Correction remarks:");
-        d.remarks.forEach(function (r) {
-          lines.push("  • " + r.section + (r.remark ? " — " + r.remark : ""));
-        });
-        lines.push("");
-      }
-      if (pending > 0 && d.retakeLink) {
-        lines.push("Sirf pending sections ki photo dobara bhejne ke liye is link par click karo:",
-                   d.retakeLink, "",
-                   "Baaki approved photos dobara bhejne ki zaroorat nahi hai.");
-      } else if (d.galleryLink) {
-        lines.push("Apne store ki live photos yahan dekho:", d.galleryLink);
-      }
-    } else {
-      return ok({ skipped: "unknown type" });
-    }
+    var mail = buildMail(d);
+    if (!mail) return ok({ skipped: "unknown type" });
 
-    var mail = { to: to, subject: subject, body: lines.join("\n") };
-    if (cc) mail.cc = cc;
-    MailApp.sendEmail(mail);
+    var msg = { to: to, subject: mail.subject, body: mail.text, htmlBody: mail.html };
+    if (cc) msg.cc = cc;
+    MailApp.sendEmail(msg);
     return ok({ sent: true, to: to, cc: cc });
   } catch (err) {
     return ok({ error: String(err) });
   }
+}
+
+function buildMail(d) {
+  if (d.type === "submitted" || d.type === "retake_resubmitted") {
+    return managerMail(d);
+  }
+  if (d.type === "reviewed") {
+    return reviewedMail(d);
+  }
+  return null;
+}
+
+/* ---------- Mail 1: to managers ---------- */
+function managerMail(d) {
+  var isRetake = d.type === "retake_resubmitted";
+  var subject = (isRetake
+    ? "[Store View] Retake Resubmitted for Approval — "
+    : "[Store View] Submission Received for Approval — ") +
+    d.store + " (" + d.circle + ") · " + d.month;
+
+  var intro = isRetake
+    ? "The store user has re-submitted the retake photos. The submission is pending your review and approval."
+    : "A new store arrangement submission has been received and is pending your review and approval.";
+
+  var instruction = "Please review the checklist and photos, approve the correct photos, " +
+    "and mark Retake for any incorrect photo with remarks. " +
+    "The store user will automatically receive a retake link for the pending sections.";
+
+  var rows = [[
+    esc(d.store) + (d.storeCode ? "<br><span style=\"color:#666;font-size:12px\">" + esc(d.storeCode) + "</span>" : ""),
+    esc(d.circle), esc(d.month), esc(d.submittedBy || "-"),
+    esc(d.submitterEmail || "-"),
+    d.approveLink
+      ? "<a href=\"" + escAttr(d.approveLink) + "\" style=\"color:" + NAVY + ";font-weight:bold\">Review &amp; Approve</a>"
+      : "-"
+  ]];
+
+  var html = wrapHtml(
+    p("Dear Team,") +
+    p(intro) +
+    table(["Store", "Circle", "Month", "Submitted By", "Email", "Review Link"], rows) +
+    p(instruction) +
+    signOff()
+  );
+
+  var text = [
+    "Dear Team,", "",
+    intro, "",
+    "Store: " + d.store + (d.storeCode ? " (" + d.storeCode + ")" : ""),
+    "Circle: " + d.circle,
+    "Month: " + d.month,
+    "Submitted By: " + (d.submittedBy || "-"),
+    "Email: " + (d.submitterEmail || "-"),
+    "Review & Approve: " + (d.approveLink || "-"), "",
+    instruction, "",
+    "Regards,",
+    "Store View — Dedicated Store Arrangement"
+  ].join("\n");
+
+  return { subject: subject, html: html, text: text };
+}
+
+/* ---------- Mail 2: to store user after review ---------- */
+function reviewedMail(d) {
+  var pending = (d.retakeCount || 0) + (d.checklistFlags || 0);
+  var needsRetake = pending > 0;
+  var subject = needsRetake
+    ? "[Store View] Submission Reviewed — Retake Required · " + d.store + " · " + d.month
+    : "[Store View] Submission Approved · " + d.store + " · " + d.month;
+
+  var summaryRows = [[
+    esc(d.store), esc(d.circle), esc(d.month),
+    String(d.approvedCount || 0), String(pending)
+  ]];
+
+  var html = p("Dear " + esc(d.submittedBy || "Team") + ",") +
+    p("Your store arrangement submission for " + esc(d.month) + " has been reviewed.") +
+    table(["Store", "Circle", "Month", "Approved Photos", "Retake Pending"], summaryRows);
+
+  var textLines = [
+    "Dear " + (d.submittedBy || "Team") + ",", "",
+    "Your store arrangement submission for " + d.month + " has been reviewed.", "",
+    "Store: " + d.store,
+    "Circle: " + d.circle,
+    "Month: " + d.month,
+    "Approved Photos: " + (d.approvedCount || 0),
+    "Retake Pending: " + pending, ""
+  ];
+
+  if (needsRetake) {
+    if (d.remarks && d.remarks.length) {
+      html += p("The following sections require correction:");
+      html += table(["Section", "Remark"], d.remarks.map(function (r) {
+        return [esc(r.section), esc(r.remark || "-")];
+      }));
+      textLines.push("The following sections require correction:");
+      d.remarks.forEach(function (r) {
+        textLines.push("  - " + r.section + (r.remark ? " — " + r.remark : ""));
+      });
+      textLines.push("");
+    }
+    if (d.retakeLink) {
+      html += p("Please re-upload only the pending sections using the link below. " +
+                "Approved photos do not need to be submitted again.");
+      html += "<p style=\"margin:18px 0\"><a href=\"" + escAttr(d.retakeLink) + "\" " +
+        "style=\"background:" + NAVY + ";color:#ffffff;padding:11px 22px;border-radius:6px;" +
+        "text-decoration:none;font-weight:bold;display:inline-block\">Re-upload Pending Photos</a></p>";
+      html += p("Retake Link: <a href=\"" + escAttr(d.retakeLink) + "\">" + esc(d.retakeLink) + "</a>");
+      textLines.push("Please re-upload only the pending sections using the link below. " +
+                     "Approved photos do not need to be submitted again.", "",
+                     "Retake Link: " + d.retakeLink, "");
+    }
+  } else {
+    html += p("<b>All photos approved.</b> Your store arrangement is now live.");
+    textLines.push("All photos approved. Your store arrangement is now live.", "");
+    if (d.galleryLink) {
+      html += p("View your store photos here: <a href=\"" + escAttr(d.galleryLink) + "\">" +
+                esc(d.galleryLink) + "</a>");
+      textLines.push("View your store photos here: " + d.galleryLink, "");
+    }
+  }
+
+  html = wrapHtml(html + signOff());
+  textLines.push("Regards,", "Store View — Dedicated Store Arrangement");
+
+  return { subject: subject, html: html, text: textLines.join("\n") };
+}
+
+/* ---------- HTML helpers ---------- */
+function wrapHtml(inner) {
+  return "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;" +
+    "line-height:1.55;max-width:680px\">" + inner + "</div>";
+}
+
+function p(content) {
+  return "<p style=\"margin:0 0 14px\">" + content + "</p>";
+}
+
+function signOff() {
+  return "<p style=\"margin:22px 0 0\">Regards,<br>" +
+    "<b style=\"color:" + NAVY + "\">Store View — Dedicated Store Arrangement</b></p>";
+}
+
+function table(headers, rows) {
+  var th = headers.map(function (h) {
+    return "<th align=\"center\" style=\"background:" + TABLE_HEAD + ";color:#ffffff;" +
+      "padding:8px 10px;text-align:center;font-weight:bold;font-size:13px;" +
+      "font-family:Arial,Helvetica,sans-serif;border:1px solid " + TABLE_HEAD + "\">" +
+      esc(h) + "</th>";
+  }).join("");
+  var trs = rows.map(function (row, i) {
+    var bg = i % 2 ? "#f2f4f7" : "#ffffff";
+    return "<tr>" + row.map(function (cell) {
+      return "<td align=\"center\" style=\"background:" + bg + ";padding:8px 10px;" +
+        "font-size:13px;font-family:Arial,Helvetica,sans-serif;color:#222;" +
+        "text-align:center;border:1px solid #cfd6de;vertical-align:middle\">" +
+        cell + "</td>";
+    }).join("") + "</tr>";
+  }).join("");
+  return "<table cellpadding=\"0\" cellspacing=\"0\" style=\"border-collapse:collapse;" +
+    "margin:0 0 16px;width:100%;font-family:Arial,Helvetica,sans-serif\">" +
+    "<tr>" + th + "</tr>" + trs + "</table>";
+}
+
+function esc(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escAttr(v) {
+  return esc(v).replace(/'/g, "&#39;");
 }
 
 function ok(obj) {
