@@ -12,7 +12,8 @@ header .my{margin-top:18px;color:#e8b44a;font-weight:bold;letter-spacing:2px;tex
 .btn.ghost{background:#fff;color:#0d2b45}.btn.gold{background:#e8b44a;border-color:#e8b44a;color:#0d2b45;font-weight:bold}
 .btn:disabled{opacity:.5;cursor:default}
 .backbtn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#0d2b45;border:1.5px solid #0d2b45;border-radius:999px;padding:9px 20px 9px 16px;font-size:15px;font-weight:bold;text-decoration:none;box-shadow:0 2px 8px rgba(13,43,69,.10);transition:all .15s ease;margin:0 0 16px}
-.backbtn .arr{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#e8b44a;color:#0d2b45;font-size:14px;line-height:1;transition:transform .15s ease}
+.backbtn .arr{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#e8b44a;color:#0d2b45;line-height:0;flex:none;transition:transform .15s ease}
+.backbtn .arr svg{display:block}
 .backbtn:hover{background:#0d2b45;color:#fff}
 .backbtn:hover .arr{transform:translateX(-2px)}
 .backbtn:active{transform:translateY(1px)}
@@ -215,12 +216,12 @@ function galleryHtml(){
 function bindGallery(){ bindControls(false); }
 function storeHtml(code){
   const s = stores.find(x=>x.code===code);
-  if(!s) return `<div class="empty"><h2>Store not found</h2><p><a class="backbtn" href="#/"><span class="arr">←</span>Back to stores</a></p></div>`;
+  if(!s) return `<div class="empty"><h2>Store not found</h2><p><a class="backbtn" href="#/"><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>Back to stores</a></p></div>`;
   const list = photos.filter(p=>p.store_code===code && p.month===selMonth);
   lbList = list;
   $("#coverMonth").textContent = monthLabel(selMonth);
   return `
-  <a class="backbtn" href="#/"><span class="arr">←</span>All stores</a>
+  <a class="backbtn" href="#/"><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>All stores</a>
   ${controlsHtml()}
   <h2>${esc(s.name)}</h2><p class="sub">${esc(s.code)} · ${esc(s.circle)} circle</p>
   ${list.length ? `<div class="grid">${list.map((p,i)=>`
