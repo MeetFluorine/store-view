@@ -16,7 +16,7 @@ h2{color:#0d2b45;margin:8px 0 4px}.sub{color:#5a6978;margin:0 0 14px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
 .controls input[type=search],.controls select{padding:10px 14px;border:1px solid #c4d0dc;border-radius:999px;font-size:15px;background:#fff}
 .controls input[type=search]{flex:1;min-width:200px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;max-height:140px;overflow-y:auto;padding:2px}
 .chip{border:1px solid #0d2b45;background:#fff;color:#0d2b45;border-radius:999px;padding:7px 16px;cursor:pointer;font-size:14px}
 .chip.active{background:#0d2b45;color:#fff}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
@@ -40,6 +40,10 @@ figcaption{padding:12px 16px;font-size:13px;font-weight:bold;color:#0d2b45;lette
 .prev{background:#f7fafc;border-radius:10px;overflow:hidden}
 .prev img{width:100%;height:110px;object-fit:cover;display:block}
 .prev input{width:100%;border:0;border-top:1px solid #e1e9f0;padding:8px;font-size:13px}
+.prev .sz{display:block;padding:6px 8px;font-size:12px;color:#5a6978;background:#f7fafc}
+.storebar{height:12px;background:#e1e9f0;border-radius:999px;overflow:hidden;margin:10px 0 6px}
+.storebar i{display:block;height:100%;background:#2e7d4f;border-radius:999px}
+.storebar.warn i{background:#b3261e}
 .msg{margin-top:16px;padding:12px 16px;border-radius:10px;display:none}
 .msg.ok{background:#e6f5e9;color:#17652c;display:block}.msg.err{background:#fdecec;color:#8c1d1d;display:block}
 progress{width:100%;height:14px;margin-top:14px;display:none}
@@ -113,7 +117,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_WbQ4nj9gkIviva9rny4izQ_tghWAGcz";  // 
 const BUCKET = "store-photos";
 /* ============================================================ */
 
-const FALLBACK = {"stores": [{"code": "IXR_DS_Ranchi", "name": "Ranchi", "circle": "JHR", "photos": [["01.jpg", "Stock Area \u2013 Pallet Storage"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Work Desk & Notice Board"], ["04.jpg", "Stock Area \u2013 Pallet Storage"], ["05.jpg", "Rack Storage \u2013 Store Overview"], ["06.jpg", "Work Desk & Notice Board"], ["07.jpg", "Store Identification Board"], ["08.jpg", "Notice Board \u2013 Shadowfax"]]}, {"code": "BTE_DS_Bharatpur", "name": "Bharatpur", "circle": "RAJ", "photos": [["01.jpg", "Store Overview \u2013 Racks & Work Desk"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Stock Register"], ["04.jpg", "Stock Register"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["07.jpg", "Fire Extinguisher"], ["08.jpg", "Store Overview \u2013 Racks & Work Desk"]]}, {"code": "Jai_DS_KarniVihar", "name": "Karni Vihar", "circle": "RAJ", "photos": [["01.jpg", "Cable Stock Storage"], ["02.jpg", "Fire Extinguisher"], ["03.jpg", "Store Overview \u2013 Stock Area"], ["04.jpg", "Outward Register"], ["05.jpg", "Stock Register"], ["06.jpg", "Visitors Register"], ["07.jpg", "Stock Register"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Cable Stock Storage"], ["10.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["11.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["12.jpg", "Store Identification Board"]]}, {"code": "Jai_DS_Muralipura", "name": "Muralipura", "circle": "RAJ", "photos": [["01.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Notice Board"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Cable & Stock Storage"], ["06.jpg", "Office File \u2013 Records"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Stock Register"], ["09.jpg", "S2W Outward Register"], ["10.jpg", "Stock Register"], ["11.jpg", "Faulty / SRN Device Storage"]]}, {"code": "Jai_DS_ShastriNagar", "name": "Shastri Nagar", "circle": "RAJ", "photos": [["01.jpg", "Engineer Register"], ["02.jpg", "Notice Board"], ["03.jpg", "Fire Extinguisher"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Stock Storage \u2013 Cartons"], ["06.jpg", "Cable & Stock Storage"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Inward Register"], ["10.jpg", "Work Desk & Identification Board"], ["11.jpg", "Visitor's Register"], ["12.jpg", "Cable Stock Storage"], ["13.jpg", "Store Identification Board"], ["14.jpg", "Office Files \u2013 Records"], ["15.jpg", "Outward Register"], ["16.jpg", "Accessories Storage"]]}, {"code": "JDP_DS_MahaveerNagar", "name": "Jodhpur", "circle": "RAJ", "photos": [["01.jpg", "Stock Storage \u2013 Cartons"], ["02.jpg", "Stock Storage \u2013 Cartons"], ["03.jpg", "Rack Storage \u2013 Store Overview"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Stock Storage \u2013 Cartons"], ["07.jpg", "Stock Storage \u2013 Cartons"], ["08.jpg", "Store Identification Board"], ["09.jpg", "Notice Board"], ["10.jpg", "Stock Register"], ["11.jpg", "Outward Register"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Stock Register"], ["14.jpg", "Stock Register"], ["15.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "KOT_DS_Kota", "name": "Kota", "circle": "RAJ", "photos": [["01.jpg", "Work Desk \u2013 Store Office"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Stock Storage \u2013 Cartons"], ["04.jpg", "Notice Board"], ["05.jpg", "Store Identification Board"], ["06.jpg", "Store Area \u2013 Stock Storage"], ["07.jpg", "Cable Stock Storage"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Store Access Notice"]]}, {"code": "PTRD_DS_Bhiwadi", "name": "Bhiwadi", "circle": "RAJ", "photos": [["01.jpg", "Store Entrance & Notice Board"], ["02.jpg", "Store Overview \u2013 Work Area"], ["03.jpg", "Store Identification Board"], ["04.jpg", "Rack & Cable Stock Storage"], ["05.jpg", "Cable Stock Storage"], ["06.jpg", "Cable Stock Storage"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Work Desk \u2013 Store Office"], ["11.jpg", "Rack Storage \u2013 Store Overview"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Cable Stock Storage"], ["14.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "JHS_DS_Jhansi", "name": "Jhansi", "circle": "UPE", "photos": [["01.jpg", "Notice Board"], ["02.jpg", "Registers \u2013 Records"], ["03.jpg", "Office Files \u2013 Records"], ["04.jpg", "CCTV Monitoring"], ["05.jpg", "Notice Board \u2013 Circulars"], ["06.jpg", "Store Overview \u2013 Work Area"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Rack Storage \u2013 Stock Details"], ["11.jpg", "Cable & Stock Storage"], ["12.jpg", "Store Identification Board"], ["13.jpg", "Work Desk \u2013 Store Office"]]}]};
+const FALLBACK = {"stores": [{"code": "IXR_DS_Ranchi", "name": "Ranchi", "circle": "BHJ", "photos": [["01.jpg", "Stock Area \u2013 Pallet Storage"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Work Desk & Notice Board"], ["04.jpg", "Stock Area \u2013 Pallet Storage"], ["05.jpg", "Rack Storage \u2013 Store Overview"], ["06.jpg", "Work Desk & Notice Board"], ["07.jpg", "Store Identification Board"], ["08.jpg", "Notice Board \u2013 Shadowfax"]]}, {"code": "BTE_DS_Bharatpur", "name": "Bharatpur", "circle": "RAJ", "photos": [["01.jpg", "Store Overview \u2013 Racks & Work Desk"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Stock Register"], ["04.jpg", "Stock Register"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["07.jpg", "Fire Extinguisher"], ["08.jpg", "Store Overview \u2013 Racks & Work Desk"]]}, {"code": "Jai_DS_KarniVihar", "name": "Karni Vihar", "circle": "RAJ", "photos": [["01.jpg", "Cable Stock Storage"], ["02.jpg", "Fire Extinguisher"], ["03.jpg", "Store Overview \u2013 Stock Area"], ["04.jpg", "Outward Register"], ["05.jpg", "Stock Register"], ["06.jpg", "Visitors Register"], ["07.jpg", "Stock Register"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Cable Stock Storage"], ["10.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["11.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["12.jpg", "Store Identification Board"]]}, {"code": "Jai_DS_Muralipura", "name": "Muralipura", "circle": "RAJ", "photos": [["01.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["02.jpg", "Store Identification Board"], ["03.jpg", "Notice Board"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Cable & Stock Storage"], ["06.jpg", "Office File \u2013 Records"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Stock Register"], ["09.jpg", "S2W Outward Register"], ["10.jpg", "Stock Register"], ["11.jpg", "Faulty / SRN Device Storage"]]}, {"code": "Jai_DS_ShastriNagar", "name": "Shastri Nagar", "circle": "RAJ", "photos": [["01.jpg", "Engineer Register"], ["02.jpg", "Notice Board"], ["03.jpg", "Fire Extinguisher"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Stock Storage \u2013 Cartons"], ["06.jpg", "Cable & Stock Storage"], ["07.jpg", "Office File \u2013 Records"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Inward Register"], ["10.jpg", "Work Desk & Identification Board"], ["11.jpg", "Visitor's Register"], ["12.jpg", "Cable Stock Storage"], ["13.jpg", "Store Identification Board"], ["14.jpg", "Office Files \u2013 Records"], ["15.jpg", "Outward Register"], ["16.jpg", "Accessories Storage"]]}, {"code": "JDP_DS_MahaveerNagar", "name": "Jodhpur", "circle": "RAJ", "photos": [["01.jpg", "Stock Storage \u2013 Cartons"], ["02.jpg", "Stock Storage \u2013 Cartons"], ["03.jpg", "Rack Storage \u2013 Store Overview"], ["04.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["05.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["06.jpg", "Stock Storage \u2013 Cartons"], ["07.jpg", "Stock Storage \u2013 Cartons"], ["08.jpg", "Store Identification Board"], ["09.jpg", "Notice Board"], ["10.jpg", "Stock Register"], ["11.jpg", "Outward Register"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Stock Register"], ["14.jpg", "Stock Register"], ["15.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "KOT_DS_Kota", "name": "Kota", "circle": "RAJ", "photos": [["01.jpg", "Work Desk \u2013 Store Office"], ["02.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["03.jpg", "Stock Storage \u2013 Cartons"], ["04.jpg", "Notice Board"], ["05.jpg", "Store Identification Board"], ["06.jpg", "Store Area \u2013 Stock Storage"], ["07.jpg", "Cable Stock Storage"], ["08.jpg", "Fire Extinguisher"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Store Access Notice"]]}, {"code": "PTRD_DS_Bhiwadi", "name": "Bhiwadi", "circle": "RAJ", "photos": [["01.jpg", "Store Entrance & Notice Board"], ["02.jpg", "Store Overview \u2013 Work Area"], ["03.jpg", "Store Identification Board"], ["04.jpg", "Rack & Cable Stock Storage"], ["05.jpg", "Cable Stock Storage"], ["06.jpg", "Cable Stock Storage"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Work Desk \u2013 Store Office"], ["11.jpg", "Rack Storage \u2013 Store Overview"], ["12.jpg", "Stock Storage \u2013 Cartons"], ["13.jpg", "Cable Stock Storage"], ["14.jpg", "Work Desk \u2013 Store Office"]]}, {"code": "JHS_DS_Jhansi", "name": "Jhansi", "circle": "UPE", "photos": [["01.jpg", "Notice Board"], ["02.jpg", "Registers \u2013 Records"], ["03.jpg", "Office Files \u2013 Records"], ["04.jpg", "CCTV Monitoring"], ["05.jpg", "Notice Board \u2013 Circulars"], ["06.jpg", "Store Overview \u2013 Work Area"], ["07.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["08.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["09.jpg", "Rack Storage \u2013 Inventory Arrangement"], ["10.jpg", "Rack Storage \u2013 Stock Details"], ["11.jpg", "Cable & Stock Storage"], ["12.jpg", "Store Identification Board"], ["13.jpg", "Work Desk \u2013 Store Office"]]}]};
 const configured = !!(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
 const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
@@ -156,8 +160,9 @@ function renderTopbar(){
 async function logout(){ await sb.auth.signOut(); user=null; location.hash="#/"; render(); }
 
 function galleryHtml(){
-  const circles = ["All", ...new Set(stores.map(s=>s.circle))];
   const inMonth = photos.filter(p=>p.month===selMonth);
+  const circles = ["All", ...new Set(stores.filter(s=>inMonth.some(p=>p.store_code===s.code)).map(s=>s.circle))];
+  if(selCircle!=="All" && !circles.includes(selCircle)) circles.push(selCircle);
   const shown = stores.filter(s =>
     (selCircle==="All" || s.circle===selCircle) &&
     (s.name+" "+s.code).toLowerCase().includes(query.toLowerCase()) &&
@@ -239,11 +244,16 @@ function bindLogin(){
   };
 }
 
+
+/* Photos upload at original quality (no auto-compression) —
+   5-6 months backup is enough; old months cleaned via bulk delete. */
+const fmtKB = n => n >= 1024*1024 ? (n/1024/1024).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB";
+
 let pendingFiles = [];
 function uploadHtml(){
   const decImported = photos.some(p=>p.month==="2026-12");
   return `<div class="panel"><h2>Upload Store Photos</h2>
-  <p class="sub">Photos appear on the site immediately after upload.</p>
+  <p class="sub">Photos appear on the site immediately after upload, at original quality.</p>
   <label>Store</label>
   <input type="text" id="upStoreSearch" list="storeList" placeholder="Type store name or code…">
   <datalist id="storeList">${stores.map(s=>`<option value="${esc(s.code)}">${esc(s.name)} · ${esc(s.circle)}</option>`).join("")}</datalist>
@@ -288,7 +298,8 @@ function bindUpload(){
     [...fl].filter(f=>f.type.startsWith("image/")).forEach(f=>pendingFiles.push({file:f,caption:""}));
     $("#previews").innerHTML=pendingFiles.map((p,i)=>`
       <div class="prev"><img src="${URL.createObjectURL(p.file)}" alt="">
-      <input type="text" placeholder="Caption (optional)" data-cap="${i}"></div>`).join("");
+      <span class="sz">${fmtKB(p.file.size)}</span>
+      <input type="text" placeholder="Caption (optional)" data-cap="${i}" value="${esc(p.caption)}"></div>`).join("");
     document.querySelectorAll("[data-cap]").forEach(inp=>inp.oninput=()=>pendingFiles[+inp.dataset.cap].caption=inp.value);
   }
   const msg=(t,ok)=>{const m=$("#upMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
@@ -402,6 +413,24 @@ function adminShell(active, content){
   ${content}`;
 }
 
+
+function storagePanelHtml(){
+  // Estimate only: photos table has no size column. Original-quality
+  // uploads measured ~183KB avg on the Dec 2026 set.
+  const AVG = 183*1024, LIMIT = 1024*1024*1024;
+  const est = photos.length * AVG;
+  const pct = Math.min(100, est/LIMIT*100);
+  const months = [...new Set(photos.map(p=>p.month))].sort();
+  const oldest = months[0];
+  const oldestCount = oldest ? photos.filter(p=>p.month===oldest).length : 0;
+  return `<div class="apanel"><h3>Storage (estimate)</h3>
+    <p class="sub">${photos.length} photo(s) × ~183 KB original average ≈ <b>${fmtKB(est)}</b> of 1 GB free plan (${pct.toFixed(1)}%). Actual usage in Supabase dashboard may differ. Keeping 5–6 months is enough — delete older months to stay within the free limit.</p>
+    <div class="storebar ${pct>=80?"warn":""}"><i style="width:${pct.toFixed(1)}%"></i></div>
+    ${pct>=80 ? `<p class="sub" style="color:#b3261e"><b>Warning:</b> estimated storage is above 80% of the 1 GB free limit. Delete an old month to free space.</p>` : ""}
+    ${oldest ? `<p class="sub">Archive cleanup: oldest month is <b>${monthLabel(oldest)}</b> (${oldestCount} photo(s)). To free space, go to <a href="#/admin/photos">Photos / Delete</a>, pick a store + that month, and use bulk delete.</p>` : ""}
+  </div>`;
+}
+
 /* ---------- Dashboard ---------- */
 function adminDashHtml(){
   const months = [...new Set(photos.map(p=>p.month))];
@@ -415,6 +444,7 @@ function adminDashHtml(){
     <div class="stat"><b>${photos.length}</b><small>Total photos</small></div>
     <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
   </div>
+  ${storagePanelHtml()}
   <div class="apanel"><h3>Quick actions</h3>
     <p class="sub">Common admin work, one tap away.</p>
     <p class="rowbtns">
