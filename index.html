@@ -223,6 +223,7 @@ const sb = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON
 
 let stores = [], photos = [], submissions = [], user = null, justUpdated = null;
 let pendingSections = []; // retake/pending sections of partially-approved submissions (placeholders)
+let publicChecklists = []; // sanitized approved checklists (public gallery, RPC 08)
 let profile = null, profiles = [], profileState = "legacy"; // legacy = profiles table not yet created
 const isApprovedProfile = () => !!profile && profile.active !== false &&
   (profile.approval_status || "approved") === "approved";
@@ -272,7 +273,8 @@ async function loadData(){
     const [st, ph, sub] = await Promise.all([
       sb.from("stores").select("*").order("circle").order("name"),
       sb.from("photos").select("*, stores(code)").order("created_at"),
-      // Checklist/submissions are admin-only — never fetched for public/client view
+      // Raw submissions (emails, remarks, tokens) stay manager-only;
+      // public checklist comes sanitized via get_public_checklists RPC
       user ? sb.from("submissions").select("*, stores(code,name,circle)").order("created_at",{ascending:false})
            : Promise.resolve({data:[], error:null})
     ]);
@@ -301,6 +303,13 @@ async function loadData(){
     try{
       const pr = await sb.rpc("get_pending_photo_sections");
       if(!pr.error && Array.isArray(pr.data)) pendingSections = pr.data;
+    }catch(e){}
+    // Approved checklists for public gallery detail (sanitized RPC).
+    // Graceful before SQL 08 is run: no public checklist section.
+    publicChecklists = [];
+    try{
+      const pc = await sb.rpc("get_public_checklists");
+      if(!pc.error && Array.isArray(pc.data)) publicChecklists = pc.data;
     }catch(e){}
   }
   const months = [...new Set(approvedPhotos().map(p=>p.month))].sort().reverse();
@@ -943,8 +952,12 @@ function bindSubmit(){
   };
 }
 
-/* Approved checklist on store detail — ADMIN ONLY (client sees photos only),
-   collapsible, collapsed by default. Hidden when none (e.g. Dec import). */
+/* Approved checklist on store detail — visible to EVERYONE in the
+   normal gallery view (23 Dec 2026, reverses admin-only). Public data
+   is the sanitized RPC checklist (item/available/qty only — never
+   correction flags, remarks or submitter info). Logged-in managers
+   additionally see submitted-by/status from the raw submission.
+   Collapsible, collapsed by default. Hidden when none approved. */
 function toggleChecklist(btn){
   const box = btn.closest(".chkcollapse");
   const open = box.classList.toggle("open");
@@ -952,20 +965,23 @@ function toggleChecklist(btn){
   btn.querySelector(".tog").textContent = open ? "−" : "+";
 }
 function checklistViewHtml(code){
-  if(!user) return "";
   const s = stores.find(x=>x.code===code);
   if(!s) return "";
-  const sub = submissions
+  const sub = user ? submissions
     .filter(x=>x.store_code===code && x.month===selMonth && (x.status==="approved"||x.status==="retake_pending"))
-    .sort((a,b)=>String(b.reviewed_at||b.created_at).localeCompare(String(a.reviewed_at||a.created_at)))[0];
-  if(!sub || !Array.isArray(sub.checklist) || !sub.checklist.length) return "";
+    .sort((a,b)=>String(b.reviewed_at||b.created_at).localeCompare(String(a.reviewed_at||a.created_at)))[0] : null;
+  const pub = publicChecklists.find(x=>x.store_code===code && x.month===selMonth);
+  const checklist = (sub && Array.isArray(sub.checklist) && sub.checklist.length)
+    ? sub.checklist : (pub && Array.isArray(pub.checklist) ? pub.checklist : null);
+  if(!checklist || !checklist.length) return "";
+  const avail = checklist.filter(c=>c.available).length;
   return `<div class="chkcollapse">
   <button class="chkhead" onclick="toggleChecklist(this)" aria-expanded="false">
-    <h2>Store Checklist — ${monthLabel(selMonth)}</h2><span class="tog">+</span></button>
+    <h2>Store Checklist — ${monthLabel(selMonth)} (${avail}/${checklist.length} available)</h2><span class="tog">+</span></button>
   <div class="chkbody">
-  <p class="sub">Submitted by ${esc(sub.submitted_by||"")} · ${sub.status==="approved"?"approved":"partially approved — retake pending"}</p>
+  ${sub ? `<p class="sub">Submitted by ${esc(sub.submitted_by||"")} · ${sub.status==="approved"?"approved":"partially approved — retake pending"}</p>` : ""}
   <div class="chkview">${CHECKLIST.map(g=>{
-    const items = sub.checklist.filter(c=>c.group===g.group);
+    const items = checklist.filter(c=>c.group===g.group);
     if(!items.length) return "";
     return `<div class="chkcard"><h3>${esc(g.group)}</h3>
       ${items.map(c=>`<div class="it"><span class="${c.available?"ok":"no"}">${c.available?"✓":"✗"}</span>
