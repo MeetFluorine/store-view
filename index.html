@@ -309,6 +309,45 @@ async function loadData(){
 /* Only approved photos are public. Pre-migration rows have no status. */
 const approvedPhotos = () => photos.filter(p=>!p.status || p.status==="approved");
 const pendingSubmissions = () => submissions.filter(x=>x.status==="pending" || x.status==="retake_pending");
+/* Stuck-state guard: every photo approved + no checklist correction
+   pending, but submission status never flipped (e.g. checklist-only
+   correction resubmitted — photos were already live, nothing left
+   to review, so no Submit Review button ever appeared). */
+function submissionAllApproved(sub){
+  if(!sub || (sub.status!=="pending" && sub.status!=="retake_pending")) return false;
+  const mine = photos.filter(ph=>ph.submission_id===sub.id);
+  return mine.length>0 && mine.every(ph=>ph.status==="approved")
+    && !(sub.checklist||[]).some(x=>x.correction);
+}
+async function markSubmissionApproved(id){
+  const sub = submissions.find(x=>x.id===id);
+  if(!sub || !submissionAllApproved(sub)) return;
+  const st = stores.find(x=>x.code===sub.store_code);
+  const mine = photos.filter(ph=>ph.submission_id===id);
+  const ok = await confirmModal("Mark submission approved?",
+    `All ${mine.length} photo(s) of ${st?.name||sub.store_code} for ${monthLabel(sub.month)} are already approved and live, and no checklist correction is pending. This will close the submission as Approved.`,
+    "Mark Approved");
+  if(!ok) return;
+  try{
+    let r = await sb.from("submissions")
+      .update({status:"approved", retake_token:null, reviewed_at:new Date().toISOString()})
+      .eq("id", id);
+    if(r.error && /retake_token|column/i.test(r.error.message||""))
+      r = await sb.from("submissions")
+        .update({status:"approved", reviewed_at:new Date().toISOString()}).eq("id", id);
+    if(r.error) throw r.error;
+    if(contactOf(sub).includes("@")){ const routing = await managerRouting(st?.circle||"");
+      notify({type:"reviewed", to:[contactOf(sub)], cc:routing.all,
+      store:st?.name||sub.store_code, storeCode:sub.store_code, circle:st?.circle||"",
+      month:monthLabel(sub.month), submittedBy:sub.submitted_by,
+      approvedCount:mine.length, retakeCount:0, checklistFlags:0, remarks:[], retakeLink:"",
+      galleryLink:siteLink("#/store/"+encodeURIComponent(sub.store_code||""))}); }
+    justUpdated = sub.store_code; selMonth = sub.month;
+    await loadData();
+    location.hash = "#/admin/submissions"; render();
+    toast(`Approved ✓ ${st?.name||sub.store_code} submission closed for ${monthLabel(sub.month)}.`);
+  }catch(e){ toast(e.message || String(e), false); }
+}
 /* Sections awaiting retake/re-review on a partially-approved submission.
    Public: from RPC (section only). Logged-in: also from loaded photos,
    with remark (admin/manager detail only). Old wrong photo never shown. */
@@ -948,16 +987,19 @@ function submissionFlags(sub){
 }
 function adminSubmissionsHtml(){
   const pending = pendingSubmissions();
-  const reviewed = submissions.filter(x=>x.status!=="pending").slice(0,10);
+  const reviewed = submissions.filter(x=>x.status!=="pending" && x.status!=="retake_pending").slice(0,10);
   const row = x=>{ const st = stores.find(s=>s.code===x.store_code);
     return `<tr><td><b>${esc(st?.name||x.store_code||"")}</b><br><small>${esc(x.store_code||"")} · ${esc(st?.circle||"")}</small></td>
     <td>${monthLabel(x.month)}</td>
     <td>${esc(x.submitted_by)}<br><small>${esc(contactOf(x))}</small></td>
     <td>${esc(String(x.created_at||"").slice(0,10))}</td>
-    <td>${x.status==="pending"
-      ? submissionFlags(x).map(f=>`<span class="flag">${esc(f)}</span>`).join(" ")
+    <td>${(x.status==="pending"||x.status==="retake_pending")
+      ? [...submissionFlags(x), ...(submissionAllApproved(x)?["All photos approved ✓"]:[]),
+         ...(x.status==="retake_pending"?["Retake pending"]:[])]
+          .map(f=>`<span class="flag">${esc(f)}</span>`).join(" ")
       : esc(x.status)}</td>
-    <td><a class="btn sm plain" href="#/admin/submissions/${encodeURIComponent(x.id)}">${(x.status==="pending"||x.status==="retake_pending")?"Review":"View"}</a></td></tr>`; };
+    <td><a class="btn sm plain" href="#/admin/submissions/${encodeURIComponent(x.id)}">${(x.status==="pending"||x.status==="retake_pending")?"Review":"View"}</a>
+    ${submissionAllApproved(x)?`<button class="btn sm gold" onclick="markSubmissionApproved('${x.id}')">✓ Mark Approved</button>`:""}</td></tr>`; };
   return adminShell("submissions", `
   ${submitLinkPanelHtml()}
   <div class="apanel"><h3>📥 Pending Submissions (${pending.length})</h3>
@@ -981,14 +1023,32 @@ function initReview(sub){
     reviewState.photos[p.id] = { decision:"approve", remark:"" };
   });
   (sub.checklist||[]).forEach(c=>{
-    reviewState.checklist[c.item] = { flag: !!c.correction, remark: c.correction_remark || "" };
+    const corrected = c.correction_status==="corrected_pending_review";
+    reviewState.checklist[c.item] = {
+      // Corrected items come back for manager re-review (Approve/Retake),
+      // they are NOT auto-cleared on resubmit.
+      corrected, decision:"approve",
+      flag: !!c.correction && !corrected,
+      remark: c.correction_remark || "" };
   });
 }
 function reviewCounts(){
   const vals = Object.values(reviewState?.photos||{});
+  const chk = Object.values(reviewState?.checklist||{});
   return { approve: vals.filter(v=>v.decision==="approve").length,
            retake: vals.filter(v=>v.decision==="retake").length,
-           flags: Object.values(reviewState?.checklist||{}).filter(v=>v.flag).length };
+           corrected: chk.filter(v=>v.corrected).length,
+           correctedApprove: chk.filter(v=>v.corrected && v.decision==="approve").length,
+           flags: chk.filter(v=>v.flag || (v.corrected && v.decision==="retake")).length };
+}
+function setChecklistDecision(item, decision){
+  const st = reviewState.checklist[item]; if(!st) return;
+  st.decision = decision;
+  document.querySelectorAll(`[data-chk-decision="${CSS.escape(item)}"] button`).forEach(b=>
+    b.className = b.dataset.decision===decision ? "on-"+decision : "");
+  const inp = document.querySelector(`[data-chk-remark="${CSS.escape(item)}"]`);
+  if(inp) inp.style.display = decision==="retake" ? "block" : "none";
+  updateReviewBar();
 }
 function setReviewDecision(photoId, decision){
   reviewState.photos[photoId].decision = decision;
@@ -1018,7 +1078,7 @@ function setChecklistRemark(item, val){
 function updateReviewBar(){
   const el = $("#reviewCounts"); if(!el) return;
   const c = reviewCounts();
-  el.textContent = `${c.approve} approved · ${c.retake} retake · ${c.flags} checklist correction`;
+  el.textContent = `${c.approve} photo approved · ${c.retake} photo retake · ${c.correctedApprove||0} checklist correction approved · ${c.flags} checklist correction`;
 }
 function adminSubmissionReviewHtml(id){
   const sub = submissions.find(x=>x.id===id);
@@ -1033,6 +1093,8 @@ function adminSubmissionReviewHtml(id){
   const toReview = mine.filter(ph=>ph.status==="pending");
   const alreadyApproved = mine.filter(ph=>ph.status==="approved");
   const retakeWaiting = mine.filter(ph=>ph.status==="retake");
+  const correctedItems = (sub.checklist||[]).filter(x=>x.correction_status==="corrected_pending_review");
+  const waitingCorrections = (sub.checklist||[]).filter(x=>x.correction && x.correction_status!=="corrected_pending_review");
   const isReReview = alreadyApproved.length>0;
   if(reviewable) initReview(sub);
   const c = reviewable ? reviewCounts() : {approve:0,retake:0,flags:0};
@@ -1048,24 +1110,32 @@ function adminSubmissionReviewHtml(id){
       <button class="btn sm danger" onclick="rejectSubmission('${sub.id}')">✗ Reject pending (${toReview.length}) — delete pending photos</button>` : ""}
     </p>
     ${reviewable && toReview.length ? `<p class="sub">${isReReview
-      ? `Sirf <b>${toReview.length} retake-resubmitted photo(s)</b> re-review karni hain. ${alreadyApproved.length} already approved photo(s) live hain aur locked hain — dobara review nahi hongi.`
-      : `Har photo par <b>✓ Approve</b> ya <b>↻ Retake</b> chuno. Approved photos live ho jayengi; retake wali pending rahengi aur store user ko sirf unhi ka retake link mail hoga.`} Checklist me galti ho to <b>Correction</b> tick karke remark likho.</p>` : ""}
-    ${reviewable && !toReview.length ? `<p class="sub"><b>Nothing to review right now.</b> ${alreadyApproved.length} photo(s) already approved and live. ${retakeWaiting.length} photo(s) retake ke liye store user ke paas pending hain — resubmit hote hi sirf wahi yahan re-review ke liye aayengi.</p>` : ""}
+      ? `Only the <b>${toReview.length} retake-resubmitted photo(s)</b> need re-review. ${alreadyApproved.length} already-approved photo(s) are live and locked — they will not be reviewed again.`
+      : `Choose <b>✓ Approve</b> or <b>↻ Retake</b> for every photo. Approved photos go live; retake photos stay pending and the store user is mailed a retake link for only those sections.`} If a checklist item is wrong, tick <b>Correction</b> and write a remark.</p>` : ""}
+    ${reviewable && !toReview.length && submissionAllApproved(sub) ? `<p class="sub"><b>All photos approved ✓</b> ${alreadyApproved.length} photo(s) are approved and live, and no checklist correction is pending. Only the submission status is still open — close it below.</p>
+    <p class="rowbtns"><button class="btn gold" onclick="markSubmissionApproved('${sub.id}')">✓ All photos approved — Mark Submission Approved</button></p>` : ""}
+    ${reviewable && !toReview.length && correctedItems.length ? `<p class="sub"><b>Checklist correction resubmitted — your review is pending.</b> All ${alreadyApproved.length} photo(s) are approved and live. The store user has corrected ${correctedItems.length} checklist item(s) below — approve or retake each, then Submit Review.</p>` : ""}
+    ${reviewable && !toReview.length && !correctedItems.length && !submissionAllApproved(sub) ? `<p class="sub"><b>Waiting for the store user.</b> ${alreadyApproved.length} photo(s) already approved and live.${retakeWaiting.length?` ${retakeWaiting.length} photo(s) pending retake: ${retakeWaiting.map(ph=>esc(ph.section||ph.caption||"")).join(", ")}.`:""}${waitingCorrections.length?` ${waitingCorrections.length} checklist correction(s) pending: ${waitingCorrections.map(x=>esc(x.item)+(x.correction_remark?` (${esc(x.correction_remark)})`:"")).join(", ")}.`:""} Resubmitted items will appear here for re-review.</p>` : ""}
     ${missing.length ? `<p class="sub" style="color:#b3261e"><b>Missing photos:</b> ${missing.map(esc).join(", ")}</p>` : ""}
   </div>
-  ${isReReview?`<details class="lockedbox"><summary>Checklist (${(sub.checklist||[]).filter(x=>x.correction).length} correction pending) — tap to view</summary>`:""}
+  ${isReReview?`<details class="lockedbox" ${correctedItems.length?"open":""}><summary>Checklist (${correctedItems.length} corrected — awaiting your review · ${waitingCorrections.length} correction pending with store user) — tap to view</summary>`:""}
   <div class="chkview">${CHECKLIST.map(g=>{
     const items = (sub.checklist||[]).filter(x=>x.group===g.group);
     if(!items.length) return "";
     return `<div class="chkcard"><h3>${esc(g.group)}</h3>
       ${items.map(x=>`<div class="it"><span class="${x.available?"ok":"no"}">${x.available?"✓":"✗"}</span>
         <span>${esc(x.item)}</span>${x.qty!==null && x.qty!==undefined?`<span class="qt">× ${esc(x.qty)}</span>`:""}
-        ${reviewable?`<label class="chkflag"><input type="checkbox" ${x.correction?"checked":""}
+        ${x.correction_status==="corrected_pending_review"?`<span class="flag">Corrected — awaiting your review</span>`:""}
+        ${reviewable && x.correction_status!=="corrected_pending_review"?`<label class="chkflag"><input type="checkbox" ${x.correction?"checked":""}
           onchange="setChecklistFlag('${esc(x.item)}', this.checked)"> Correction</label>`:""}
         </div>
+        ${reviewable && x.correction_status==="corrected_pending_review"?`<div class="revbtns" data-chk-decision="${esc(x.item)}" style="margin:4px 0 8px">
+          <button data-decision="approve" class="on-approve" onclick="setChecklistDecision('${esc(x.item)}','approve')">✓ Approve correction</button>
+          <button data-decision="retake" onclick="setChecklistDecision('${esc(x.item)}','retake')">↻ Retake again</button></div>
+          ${x.correction_remark?`<small style="color:#b45309">Earlier remark: ${esc(x.correction_remark)}</small>`:""}`:""}
         ${reviewable?`<input class="revremark" data-chk-remark="${esc(x.item)}"
-          style="display:${x.correction?"block":"none"};margin:4px 0 8px"
-          placeholder="Correction remark (store user ko dikhega)"
+          style="display:${x.correction && x.correction_status!=="corrected_pending_review"?"block":"none"};margin:4px 0 8px"
+          placeholder="Correction remark (shown to the store user)"
           value="${esc(x.correction_remark||"")}"
           oninput="setChecklistRemark('${esc(x.item)}', this.value)">`:""}`).join("")}
     </div>`; }).join("")}</div>
@@ -1090,13 +1160,13 @@ function adminSubmissionReviewHtml(id){
           <button data-decision="retake" class="${d==="retake"?"on-retake":""}"
             onclick="setReviewDecision('${ph.id}','retake')">↻ Retake</button></div>
           <input class="revremark" style="display:${d==="retake"?"block":"none"}"
-            placeholder="Retake remark — kya galat hai?"
+            placeholder="Retake remark — what is wrong?"
             value="${esc(ph.review_remark||"")}"
             oninput="setReviewRemark('${ph.id}', this.value)">`
         : (ph.review_remark?`<small style="color:#b45309">Remark: ${esc(ph.review_remark)}</small>`:"")}
         </div></div>`;
     }).join("")}</div></div>
-  ${reviewable && toReview.length?`<div class="reviewbar"><b id="reviewCounts">${c.approve} approved · ${c.retake} retake · ${c.flags} checklist correction</b>
+  ${reviewable && (toReview.length || (sub.checklist||[]).some(x=>x.correction))?`<div class="reviewbar"><b id="reviewCounts">${c.approve} photo approved · ${c.retake} photo retake · ${c.correctedApprove||0} checklist correction approved · ${c.flags} checklist correction</b>
     <button class="btn gold" onclick="submitReview('${sub.id}')">Submit Review</button></div>`:""}`);
 }
 async function submitReview(id){
@@ -1136,10 +1206,18 @@ async function submitReview(id){
       if(paths.length) await sb.storage.from(BUCKET).remove(paths);
       for(const op of oldPhotos) await sb.from("photos").delete().eq("id", op.id);
     }
-    const checklist = (sub.checklist||[]).map(x=>({...x,
-      correction: !!reviewState.checklist[x.item]?.flag,
-      correction_remark: reviewState.checklist[x.item]?.flag
-        ? (reviewState.checklist[x.item].remark||"") : ""}));
+    const checklist = (sub.checklist||[]).map(x=>{
+      const r = reviewState.checklist[x.item] || {};
+      if(r.corrected && r.decision==="approve")
+        return {...x, correction:false, correction_remark:"", correction_status:"approved"};
+      if(r.corrected && r.decision==="retake")
+        return {...x, correction:true, correction_status:"pending_store",
+          correction_remark: r.remark || x.correction_remark || ""};
+      return {...x,
+        correction: !!r.flag,
+        correction_status: r.flag ? "pending_store" : (x.correction_status==="approved"?"approved":""),
+        correction_remark: r.flag ? (r.remark||"") : ""};
+    });
     const needsRetake = totalRetake>0 || c.flags>0;
     const token = needsRetake ? crypto.randomUUID() : null;
     const {error} = await sb.from("submissions").update({
@@ -1663,7 +1741,7 @@ function dashRows(month){
       .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
     const pick=st=>mine.find(x=>x.status===st);
     const sub=pick("approved")||pick("pending")||pick("retake_pending")||pick("rejected")||null;
-    const status=!sub?"Not Submitted":sub.status==="approved"?"Approved":
+    const status=!sub?"Not Submitted":(sub.status==="approved"||submissionAllApproved(sub))?"Approved":
       sub.status==="pending"?"Pending":sub.status==="retake_pending"?"Retake Pending":"Rejected";
     const map=sub?parseChecklist(sub):{};
     const items=checklistFlat();
