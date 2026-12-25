@@ -567,6 +567,17 @@ body{padding-bottom:0}}
 .m-filters select.m-inp{flex:1 1 100%;width:100%!important}
 .m-weekbar select{font-size:13.5px;min-width:0}
 }
+
+/* More menu sheet (phone) + unlock panel */
+.m-more-wrap{display:none}
+.m-more-wrap.open{display:block;position:fixed;inset:0;z-index:60;background:rgba(10,19,34,.45)}
+.m-more-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:82dvh;overflow-y:auto}
+.m-more-sheet h3{margin:2px 4px 10px;font-size:15px}
+.m-more-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font-weight:700;font-size:14.5px;padding:13px 10px;border-radius:12px;text-align:left;text-decoration:none;min-height:48px}
+.m-more-item svg{width:19px;height:19px;color:var(--sub)}
+.m-more-item:active{background:var(--bg)}
+.m-more-item .m-badge{margin-left:auto;background:var(--amber);color:#231500;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
+button.m-bn-btn{cursor:pointer;font-family:inherit}
 </style></head><body>
 <header>
   <div class="topbar" id="topbar"></div>
@@ -671,7 +682,7 @@ function weekMondayOf(dateStr){
 }
 const thisWeekMonday = () => weekMondayOf(istParts().date);
 const submissionWeek = x => x.week_start || weekMondayOf(istParts(new Date(x.created_at)).date);
-let weekLock = { storeCode:"", submittedOn:"", checking:false };
+let weekLock = { storeCode:"", submittedOn:"", checking:false, unlocked:false };
 /* Week-on-week UI (25 Dec 2026): photos/checklists stay month-keyed,
    week maps to the month of its Monday; submissions use week_start. */
 const addWeeks=(wk,n)=>{const d=new Date(wk+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+7*n);return d.toISOString().slice(0,10);};
@@ -1339,17 +1350,12 @@ async function resizeFormPhoto(file){
 
 let subCheck = {}, subFiles = {}, subSection = null;
 function submitHtml(){
-  if(!submitWindowOpen()){
-    return `<div class="panel wide"><h2>📷 Submit Store Photos</h2>
-    <p class="sub">Weekly submission is open on <b>Monday and Tuesday</b> only.</p>
-    <div class="msg err" style="display:block">🔒 Submission opens on Monday. Please come back on Monday or Tuesday to submit this week's photos. If you have a retake link on your official email, that link works on any day.</div>
-    <p style="margin-top:22px"><a class="btn ghost" href="#/">Back to gallery</a></p></div>`;
-  }
-  weekLock = { storeCode:"", submittedOn:"", checking:false };
+  weekLock = { storeCode:"", submittedOn:"", checking:false, unlocked:false };
   subCheck = {}; subFiles = {};
   CHECKLIST.forEach(g => g.items.forEach(([name,qty]) =>
     subCheck[name] = { group:g.group, item:name, available:null, qty: qty ?? null }));
   return `<div class="panel wide"><h2>📷 Submit Store Photos</h2>
+  ${submitWindowOpen()?"":`<div class="msg err" style="display:block">🔒 Weekly submission is open on <b>Monday and Tuesday</b> only. If an admin has unlocked your store for this week, select your store below and you can submit. Retake links work on any day.</div>`}
   <p class="sub">Fill the checklist and click a photo for every section. Your submission goes to your Circle Head / AM / Admin for approval. Approval or retake update will be mailed to your official email ID.</p>
   <label>Store</label>
   <input type="text" id="sfStore" placeholder="Type store name or code…">
@@ -1386,7 +1392,7 @@ function bindSubmit(){
     const s = stores.find(x=>x.code===storeIn.value.trim());
     info.textContent = s ? `${s.name} · ${s.circle} circle` :
       (storeIn.value.trim() ? "Pick your store from the list." : "");
-    weekLock = { storeCode:s?.code||"", submittedOn:"", checking:!!s };
+    weekLock = { storeCode:s?.code||"", submittedOn:"", checking:!!s, unlocked:false };
     refresh();
     if(!s) return;
     // One submission per store per week. Public check via RPC 10
@@ -1403,9 +1409,18 @@ function bindSubmit(){
         submissionWeek(x)===thisWeekMonday() && x.status!=="rejected");
       if(mine) submittedOn = istParts(new Date(mine.created_at)).date;
     }
+    // Admin unlock exception (SQL 11): unused unlock for this store+week
+    // allows one submission any day, even if already submitted.
+    let unlocked = false;
+    try{
+      const u = await sb.rpc("get_store_week_unlock",{p_store_code:s.code});
+      if(!u.error && Array.isArray(u.data) && u.data.length) unlocked = !!u.data[0].unlocked;
+    }catch(e){}
     if(weekLock.storeCode!==s.code) return;
-    weekLock = { storeCode:s.code, submittedOn, checking:false };
-    if(submittedOn) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔒 Already submitted this week</b> on ${esc(submittedOn)}. One submission per store per week — next submission opens on Monday. Retake link (if mailed) works any day.`;
+    weekLock = { storeCode:s.code, submittedOn, checking:false, unlocked };
+    if(unlocked) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔓 Unlocked by admin for this week</b> — you can submit once, even outside Monday–Tuesday.`;
+    else if(submittedOn) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔒 Already submitted this week</b> on ${esc(submittedOn)}. One submission per store per week — next submission opens on Monday. Retake link (if mailed) works any day.`;
+    else if(!submitWindowOpen()) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔒 Submission opens on Monday.</b> This store is not unlocked for this week — please ask your admin if an exception is needed.`;
     refresh();
   };
   storeIn.addEventListener("input", syncStore);
@@ -1448,7 +1463,7 @@ function bindSubmit(){
       (phDone<PHOTO_SECTIONS.length ? " — all sections are mandatory." : " — all done ✓");
     $("#sfProg").style.width = (phDone/PHOTO_SECTIONS.length*100)+"%";
     const store = stores.find(x=>x.code===storeIn.value.trim());
-    const ok = store && !weekLock.checking && !weekLock.submittedOn && $("#sfMonth").value && $("#sfName").value.trim() &&
+    const ok = store && !weekLock.checking && (weekLock.unlocked || (submitWindowOpen() && !weekLock.submittedOn)) && $("#sfMonth").value && $("#sfName").value.trim() &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("#sfEmail").value.trim()) &&
       chkDone===chkTotal && phDone===PHOTO_SECTIONS.length;
     $("#sfSubmit").disabled = !ok;
@@ -1957,6 +1972,10 @@ function allCircles(){
 function circleOptions(selected){
   return allCircles().map(c=>`<option value="${esc(c)}" ${c===selected?"selected":""}>${esc(c)}</option>`).join("");
 }
+function toggleMoreMenu(open){
+  const m = document.getElementById("moreMenu");
+  if(m) m.classList.toggle("open", !!open);
+}
 function adminShell(active, content){
   const admin = isAdmin();
   const role = admin ? "Admin" : roleLabel(profile?.role);
@@ -1985,8 +2004,22 @@ function adminShell(active, content){
     ${bitem("#/admin","grid","Home","dash")}
     ${bitem("#/admin/submissions","checkCircle","Review","submissions",pendingSubmissions().length)}
     ${bitem("#/","image","Gallery","gallery")}
-    ${admin?bitem("#/admin/users","users","Users","users",pendingRegistrations().length):bitem("#/admin/password","gear","Settings","password")}
-  </nav></div>`;
+    <button type="button" class="m-bn-btn" onclick="toggleMoreMenu(true)">${ic("gear")}More</button>
+  </nav>
+  <div class="m-more-wrap" id="moreMenu" onclick="if(event.target===this)toggleMoreMenu(false)">
+    <div class="m-more-sheet"><h3>Manage</h3>
+    ${admin?`<a class="m-more-item" href="#/upload" onclick="toggleMoreMenu(false)">${ic("upload")}Upload Photos</a>
+    <a class="m-more-item" href="#/admin/stores" onclick="toggleMoreMenu(false)">${ic("store")}Manage Stores</a>
+    <a class="m-more-item" href="#/admin/circles" onclick="toggleMoreMenu(false)">${ic("cal")}Circles</a>
+    <a class="m-more-item" href="#/admin/photos" onclick="toggleMoreMenu(false)">${ic("image")}Photos / Delete</a>
+    <a class="m-more-item" href="#/admin/users" onclick="toggleMoreMenu(false)">${ic("users")}Users (CH / AM)${pendingRegistrations().length?`<span class="m-badge">${pendingRegistrations().length}</span>`:""}</a>`:""}
+    <a class="m-more-item" href="#/admin/password" onclick="toggleMoreMenu(false)">${ic("gear")}Settings</a>
+    <a class="m-more-item" href="#/admin/password" onclick="toggleMoreMenu(false)">${ic("lock")}Change Password</a>
+    <a class="m-more-item" href="#/" onclick="toggleMoreMenu(false)">${ic("eye")}View Gallery</a>
+    <a class="m-more-item" href="#/submit" onclick="toggleMoreMenu(false)">${ic("camera")}Submit Photos</a>
+    <button type="button" class="m-more-item" onclick="toggleMoreMenu(false);toggleTheme()">${ic(document.documentElement.dataset.theme==="dark"?"sun":"moon")}${document.documentElement.dataset.theme==="dark"?"Light mode":"Dark mode"}</button>
+    <button type="button" class="m-more-item" onclick="toggleMoreMenu(false);logout()">${ic("logout")}Logout</button>
+    </div></div></div>`;
 }
 
 /* ---------- Users (Admin only): Circle Head / AM IDs ---------- */
@@ -2137,7 +2170,15 @@ async function rejectRegistration(id){
 
 /* ---------- Change password ---------- */
 function adminPasswordHtml(){
-  return adminShell("password", `<div class="apanel"><h3>🔑 Change Password</h3>
+  const unlockPanel = isAdmin() ? `<div class="apanel" style="margin-bottom:16px"><h3>🔓 Unlock Store Submission</h3>
+  <p class="sub">Exception for this week (${esc(weekLabel(thisWeekMonday()))}): the selected store can submit <b>once</b>, even if it has already submitted this week, and even outside Monday–Tuesday. The unlock is used up after that one submission.</p>
+  <label>Store</label>
+  <select id="unlockStore"><option value="">Select store…</option>
+  ${stores.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(s=>`<option value="${esc(s.code)}">${esc(s.code)} — ${esc(s.name)} (${esc(s.circle)})</option>`).join("")}
+  </select>
+  <div class="msg" id="unlockMsg"></div>
+  <p style="margin-top:16px"><button class="btn gold" id="unlockBtn">Unlock for this week</button></p></div>` : "";
+  return adminShell("password", `${unlockPanel}<div class="apanel"><h3>🔑 Change Password</h3>
   <p class="sub">Set your new password (minimum 8 characters).</p>
   <label>New password</label><input type="password" id="cpPass" autocomplete="new-password">
   <label>Confirm new password</label><input type="password" id="cpPass2" autocomplete="new-password">
@@ -2145,6 +2186,25 @@ function adminPasswordHtml(){
   <p style="margin-top:16px"><button class="btn gold" id="cpBtn">Update Password</button></p></div>`);
 }
 function bindAdminPassword(){
+  const ub = $("#unlockBtn");
+  if(ub) ub.onclick = async ()=>{
+    const code = $("#unlockStore").value;
+    const msg=(t,ok)=>{const m=$("#unlockMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
+    const store = stores.find(x=>x.code===code);
+    if(!store) return msg("Please select a store first.",false);
+    ub.disabled = true;
+    const {error} = await sb.from("submission_unlocks").insert({
+      store_id: store.id, week_start: thisWeekMonday(),
+      unlocked_by: user?.email || profile?.name || "" });
+    ub.disabled = false;
+    if(error){
+      if(/submission_unlocks|does not exist|schema cache/i.test(error.message||""))
+        return msg("Unlock is not active yet — SQL 11 (11_submission_unlock.sql) is pending in Supabase. Please run it first, then unlock again.",false);
+      return msg("Unlock failed: "+error.message,false);
+    }
+    msg(`Unlocked ✓ ${store.code} can now submit once this week (${weekLabel(thisWeekMonday())}), any day. Ask the store team to open Submit Photos and select their store.`,true);
+    toast(`Unlocked ✓ ${store.code} for this week`);
+  };
   $("#cpBtn").onclick=async()=>{
     const a=$("#cpPass").value, b=$("#cpPass2").value;
     const msg=(t,ok)=>{const m=$("#cpMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
