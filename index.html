@@ -271,6 +271,25 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const monthLabel = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleString("en-IN",{month:"long",year:"numeric"}); };
 const photoUrl = p => p.url || sb.storage.from(BUCKET).getPublicUrl(p.storage_path).data.publicUrl;
+/* Weekly submission lock (25 Dec 2026): new form submission open
+   Monday + Tuesday only (IST), one submission per store per week
+   (Mon-Sun). Retake link flow is separate and works any day. */
+function istParts(d=new Date()){
+  const p = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",
+    year:"numeric",month:"2-digit",day:"2-digit",weekday:"short"}).formatToParts(d);
+  const g = t => p.find(x=>x.type===t)?.value;
+  return { date:`${g("year")}-${g("month")}-${g("day")}`, weekday:g("weekday") };
+}
+const submitWindowOpen = () => ["Mon","Tue"].includes(istParts().weekday);
+function weekMondayOf(dateStr){
+  const d = new Date(dateStr+"T00:00:00Z");
+  const dow = (d.getUTCDay()+6)%7;
+  d.setUTCDate(d.getUTCDate()-dow);
+  return d.toISOString().slice(0,10);
+}
+const thisWeekMonday = () => weekMondayOf(istParts().date);
+const submissionWeek = x => x.week_start || weekMondayOf(istParts(new Date(x.created_at)).date);
+let weekLock = { storeCode:"", submittedOn:"", checking:false };
 
 async function loadData(){
   if(!configured){
@@ -853,6 +872,13 @@ async function resizeFormPhoto(file){
 
 let subCheck = {}, subFiles = {}, subSection = null;
 function submitHtml(){
+  if(!submitWindowOpen()){
+    return `<div class="panel wide"><h2>📷 Submit Store Photos</h2>
+    <p class="sub">Weekly submission is open on <b>Monday and Tuesday</b> only.</p>
+    <div class="msg err" style="display:block">🔒 Submission opens on Monday. Please come back on Monday or Tuesday to submit this week's photos. If you have a retake link on your official email, that link works on any day.</div>
+    <p style="margin-top:22px"><a class="btn ghost" href="#/">Back to gallery</a></p></div>`;
+  }
+  weekLock = { storeCode:"", submittedOn:"", checking:false };
   subCheck = {}; subFiles = {};
   CHECKLIST.forEach(g => g.items.forEach(([name,qty]) =>
     subCheck[name] = { group:g.group, item:name, available:null, qty: qty ?? null }));
@@ -889,10 +915,30 @@ function submitHtml(){
 }
 function bindSubmit(){
   const storeIn = $("#sfStore"), info = $("#sfStoreInfo");
-  const syncStore = ()=>{
+  const syncStore = async ()=>{
     const s = stores.find(x=>x.code===storeIn.value.trim());
     info.textContent = s ? `${s.name} · ${s.circle} circle` :
       (storeIn.value.trim() ? "Pick your store from the list." : "");
+    weekLock = { storeCode:s?.code||"", submittedOn:"", checking:!!s };
+    refresh();
+    if(!s) return;
+    // One submission per store per week. Public check via RPC 10
+    // (date only, no personal data). Before SQL 10 runs the RPC is
+    // missing: logged-in managers fall back to loaded submissions,
+    // public form stays open and the DB trigger enforces later.
+    let submittedOn = "";
+    try{
+      const {data,error} = await sb.rpc("get_store_week_submission",{p_store_code:s.code});
+      if(!error && Array.isArray(data) && data.length) submittedOn = String(data[0].submitted_on||"").slice(0,10);
+      else if(error) throw error;
+    }catch(e){
+      const mine = submissions.find(x=>x.store_code===s.code &&
+        submissionWeek(x)===thisWeekMonday() && x.status!=="rejected");
+      if(mine) submittedOn = istParts(new Date(mine.created_at)).date;
+    }
+    if(weekLock.storeCode!==s.code) return;
+    weekLock = { storeCode:s.code, submittedOn, checking:false };
+    if(submittedOn) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔒 Already submitted this week</b> on ${esc(submittedOn)}. One submission per store per week — next submission opens on Monday. Retake link (if mailed) works any day.`;
     refresh();
   };
   storeIn.addEventListener("input", syncStore);
@@ -935,7 +981,7 @@ function bindSubmit(){
       (phDone<PHOTO_SECTIONS.length ? " — all sections are mandatory." : " — all done ✓");
     $("#sfProg").style.width = (phDone/PHOTO_SECTIONS.length*100)+"%";
     const store = stores.find(x=>x.code===storeIn.value.trim());
-    const ok = store && $("#sfMonth").value && $("#sfName").value.trim() &&
+    const ok = store && !weekLock.checking && !weekLock.submittedOn && $("#sfMonth").value && $("#sfName").value.trim() &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("#sfEmail").value.trim()) &&
       chkDone===chkTotal && phDone===PHOTO_SECTIONS.length;
     $("#sfSubmit").disabled = !ok;
@@ -983,7 +1029,12 @@ function bindSubmit(){
       msg(`Submitted ✓ ${store.name} (${store.circle}) for ${monthLabel(month)} sent for approval. Approval update will come on your official email ${email}.`, true);
       window.scrollTo(0,0);
     }catch(e){
-      msg("Submit failed: "+(e.message||String(e))+" — please try again.", false);
+      const em = e.message||String(e);
+      msg(/already submitted this week/i.test(em)
+        ? "🔒 Already submitted this week for this store. One submission per store per week — next submission opens on Monday."
+        : /submission opens on monday/i.test(em)
+        ? "🔒 Submission opens on Monday. Weekly submission is open on Monday and Tuesday only."
+        : "Submit failed: "+em+" — please try again.", false);
       $("#sfSubmit").disabled = false;
     }
   };
@@ -1941,6 +1992,27 @@ function bindSubmissionDash(){
 }
 
 /* ---------- Dashboard ---------- */
+/* This-week submission lock view: submitted / pending review /
+   retake pending / not submitted, for the current Mon-Sun week. */
+function weeklyLockPanelHtml(){
+  const wk = thisWeekMonday();
+  const scoped = new Set(scopedStores().map(s=>s.code));
+  const mine = submissions.filter(x=>scoped.has(x.store_code) && submissionWeek(x)===wk && x.status!=="rejected");
+  const submittedStores = new Set(mine.map(x=>x.store_code));
+  const pending = mine.filter(x=>x.status==="pending").length;
+  const retake = mine.filter(x=>x.status==="retake_pending").length;
+  const notSubmitted = [...scoped].filter(c=>!submittedStores.has(c));
+  return `<div class="apanel"><h3>📅 This Week Submissions (week of ${esc(wk)})</h3>
+    <p class="sub">Form open Monday–Tuesday only, one submission per store per week. Retake links work any day.</p>
+    <div class="statgrid">
+      <div class="stat"><b>${submittedStores.size} / ${scoped.size}</b><small>Submitted this week</small></div>
+      <div class="stat"><b>${pending}</b><small>Pending review</small></div>
+      <div class="stat"><b>${retake}</b><small>Retake pending</small></div>
+      <div class="stat"><b>${notSubmitted.length}</b><small>Not submitted</small></div>
+    </div>
+    ${notSubmitted.length?`<p class="sub">Not submitted yet: ${notSubmitted.map(esc).join(", ")}</p>`:`<p class="sub">All stores submitted this week ✓</p>`}
+  </div>`;
+}
 function adminDashHtml(){
   const months = [...new Set(approvedPhotos().map(p=>p.month))];
   const recent = [...approvedPhotos()].filter(p=>p.created_at)
@@ -1954,6 +2026,7 @@ function adminDashHtml(){
     <div class="stat"><b>${pendingSubmissions().length}</b><small>Pending submissions</small></div>
     <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
   </div>
+  ${weeklyLockPanelHtml()}
   ${submissionDashHtml()}
   ${submitLinkPanelHtml()}
   ${isAdmin()?storagePanelHtml():""}
