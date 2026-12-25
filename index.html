@@ -622,6 +622,7 @@ let stores = [], photos = [], submissions = [], user = null, justUpdated = null;
 let pendingSections = []; // retake/pending sections of partially-approved submissions (placeholders)
 let publicChecklists = []; // sanitized approved checklists (public gallery, RPC 08)
 let publicCounts = []; // submitted/total counts per month+circle (public KPI, RPC 09)
+let publicWeekSubs = null; // [{store_code,week_start}] submitted per week (RPC 12); null = RPC not run yet
 let profile = null, profiles = [], profileState = "legacy"; // legacy = profiles table not yet created
 const isApprovedProfile = () => !!profile && profile.active !== false &&
   (profile.approval_status || "approved") === "approved";
@@ -693,13 +694,24 @@ const fmtDay=ds=>new Date(ds+"T00:00:00Z").toLocaleDateString("en-IN",{day:"nume
 function weekLabel(wk){const sun=new Date(new Date(wk+"T00:00:00Z").getTime()+6*864e5).toISOString().slice(0,10);
   return "Week "+isoWeek(wk).w+" · "+fmtDay(wk)+" – "+fmtDay(sun);}
 function weeksList(){
-  const set=new Set([thisWeekMonday(), selWeek].filter(Boolean));
+  const cap=addWeeks(thisWeekMonday(),1);
+  const set=new Set([thisWeekMonday(), cap, selWeek].filter(Boolean));
   submissions.forEach(x=>{try{set.add(submissionWeek(x));}catch(e){}});
   [...new Set(approvedPhotos().map(p=>p.month))].forEach(m=>{
     let d=weekMondayOf(m+"-01"); while(d.slice(0,7)<=m){set.add(d);d=addWeeks(d,1);} });
-  return [...set].sort().reverse();
+  return [...set].filter(w=>w<=cap).sort().reverse();
 }
 function setWeek(wk){ selWeek=wk; selMonth=wk.slice(0,7); }
+/* Stores submitted in a given week. Source: RPC 12 (public, codes+week
+   only); logged-in managers fall back to raw submissions. Returns null
+   when no week data is available yet (SQL 12 pending, public visitor). */
+function weekSubmittedCodes(wk){
+  if(publicWeekSubs) return new Set(publicWeekSubs.filter(x=>x.week_start===wk).map(x=>x.store_code));
+  if(user && submissions.length) return new Set(submissions.filter(x=>submissionWeek(x)===wk &&
+    ["approved","pending","retake_pending"].includes(x.status)).map(x=>x.store_code));
+  return null;
+}
+const isFutureWeek = wk => wk > thisWeekMonday();
 function toggleTheme(){ const cur=document.documentElement.dataset.theme==="dark"?"light":"dark";
   document.documentElement.dataset.theme=cur; try{localStorage.setItem("sv-theme",cur);}catch(e){} renderTopbar(); }
 
@@ -758,11 +770,18 @@ async function loadData(){
       const pc2 = await sb.rpc("get_public_submission_counts");
       if(!pc2.error && Array.isArray(pc2.data)) publicCounts = pc2.data;
     }catch(e){}
+    // Week-wise submitted stores (codes + week only, RPC 12) so the
+    // gallery week filter truly filters by week, not by month.
+    // Graceful before SQL 12: null, future weeks still show empty.
+    publicWeekSubs = null;
+    try{
+      const pw = await sb.rpc("get_public_week_submissions");
+      if(!pw.error && Array.isArray(pw.data)) publicWeekSubs = pw.data;
+    }catch(e){}
   }
   const months = [...new Set(approvedPhotos().map(p=>p.month))].sort().reverse();
   if(!selMonth || !months.includes(selMonth)) selMonth = months[0] || new Date().toISOString().slice(0,7);
-  if(!selWeek){ const tw=thisWeekMonday();
-    setWeek(months.includes(tw.slice(0,7)) ? tw : weekMondayOf(selMonth+"-15")); }
+  if(!selWeek) setWeek(thisWeekMonday()); // default: current IST week
 }
 /* Only approved photos are public. Pre-migration rows have no status. */
 const approvedPhotos = () => photos.filter(p=>!p.status || p.status==="approved");
@@ -847,7 +866,13 @@ function publicKpiHtml(){
   const rows = publicCounts.filter(x=>x.month===selMonth &&
     (selCircle==="All" || x.circle===selCircle));
   let total = scope.length, submitted;
-  if(rows.length){
+  const wkCodes = selWeek ? weekSubmittedCodes(selWeek) : null;
+  if(selWeek && isFutureWeek(selWeek) && !wkCodes?.size){
+    submitted = 0; // future week: nothing submitted yet, never old data
+  } else if(wkCodes){
+    const codes = new Set(scope.map(s=>s.code));
+    submitted = [...wkCodes].filter(c=>codes.has(c)).length;
+  } else if(rows.length){
     total = rows.reduce((n,x)=>n+(+x.total_stores||0),0);
     submitted = rows.reduce((n,x)=>n+(+x.submitted_stores||0),0);
   } else if(user && submissions.length){
@@ -861,7 +886,12 @@ function publicKpiHtml(){
   }
   const pct = total ? Math.round(submitted/total*100) : 0;
   let delta = "";
-  if(user && submissions.length && selWeek){
+  if(selWeek && weekSubmittedCodes(selWeek) && weekSubmittedCodes(addWeeks(selWeek,-1))){
+    const codes = new Set(scope.map(x=>x.code));
+    const cnt = wk => [...weekSubmittedCodes(wk)].filter(c=>codes.has(c)).length;
+    const d = cnt(selWeek) - cnt(addWeeks(selWeek,-1));
+    delta = `<span class="delta ${d>=0?"up":"down"}">${d>=0?"▲":"▼"} ${Math.abs(d)} vs last week</span>`;
+  } else if(user && submissions.length && selWeek){
     const codes = new Set(scope.map(x=>x.code));
     const cnt = wk => new Set(submissions.filter(x=>submissionWeek(x)===wk && codes.has(x.store_code) &&
       ["approved","pending","retake_pending"].includes(x.status)).map(x=>x.store_code)).size;
@@ -895,16 +925,20 @@ function bindControls(onDetail){
     else { render(false); const q=$("#q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length); } });
   $("#weekSel")?.addEventListener("change", e=>{ setWeek(e.target.value); toGallery(); });
   $("#weekPrev") && ($("#weekPrev").onclick=()=>{ setWeek(addWeeks(selWeek,-1)); toGallery(); });
-  $("#weekNext") && ($("#weekNext").onclick=()=>{ setWeek(addWeeks(selWeek,1)); toGallery(); });
+  $("#weekNext") && ($("#weekNext").onclick=()=>{ const n=addWeeks(selWeek,1);
+    if(n<=addWeeks(thisWeekMonday(),1)){ setWeek(n); toGallery(); } });
   $("#sortSel")?.addEventListener("change", e=>{ selSort=e.target.value; toGallery(); });
   document.querySelectorAll("[data-circle]").forEach(b=>b.onclick=()=>{ selCircle=b.dataset.circle; toGallery(); });
 }
 function galleryHtml(){
   const inMonth = approvedPhotos().filter(p=>p.month===selMonth);
-  const shown = stores.filter(s =>
+  const wkCodes = selWeek ? weekSubmittedCodes(selWeek) : null;
+  const weekEmpty = selWeek && isFutureWeek(selWeek) && !wkCodes?.size;
+  const shown = weekEmpty ? [] : stores.filter(s =>
     (selCircle==="All" || s.circle===selCircle) &&
     (s.name+" "+s.code).toLowerCase().includes(query.toLowerCase()) &&
-    inMonth.some(p=>p.store_code===s.code));
+    inMonth.some(p=>p.store_code===s.code) &&
+    (!wkCodes || wkCodes.has(s.code)));
   shown.sort((a,b)=> selSort==="circle" ? (a.circle+a.name).localeCompare(b.circle+b.name)
     : selSort==="photos" ? inMonth.filter(p=>p.store_code===b.code).length-inMonth.filter(p=>p.store_code===a.code).length
     : a.name.localeCompare(b.name));
@@ -925,7 +959,7 @@ function galleryHtml(){
         <span class="m-count">${ic("image")}${cnt} photos</span></div>
         <div class="m-body"><h4>${esc(s.name)}</h4><div class="m-meta">${esc(s.code)} · ${esc(s.circle)} circle<br>${selWeek?weekLabel(selWeek):monthLabel(selMonth)}</div></div></a>`;
     }).join("")}</div>`
-  : `<div class="m-empty">No stores found for this week / circle. Try a different week or circle.</div>`}
+  : `<div class="m-empty">${weekEmpty ? "No submissions for "+weekLabel(selWeek)+" yet. This week has not started." : "No stores found for this week / circle. Try a different week or circle."}</div>`}
   </div>`;
 }
 
@@ -933,8 +967,10 @@ function bindGallery(){ bindControls(false); }
 function storeHtml(code){
   const s = stores.find(x=>x.code===code);
   if(!s) return `<div class="empty"><h2>Store not found</h2><p><a class="backbtn" href="#/"><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>Back to stores</a></p></div>`;
-  const list = approvedPhotos().filter(p=>p.store_code===code && p.month===selMonth);
-  const pend = pendingSectionsFor(code, selMonth)
+  const wkCodesD = selWeek ? weekSubmittedCodes(selWeek) : null;
+  const weekBlocked = selWeek && ((isFutureWeek(selWeek) && !wkCodesD?.size) || (wkCodesD && !wkCodesD.has(code)));
+  const list = weekBlocked ? [] : approvedPhotos().filter(p=>p.store_code===code && p.month===selMonth);
+  const pend = (weekBlocked ? [] : pendingSectionsFor(code, selMonth))
     .filter(x=>!list.some(p=>(p.section||p.caption)===x.section));
   lbList = list;
   const cm2=$("#coverMonth"); if(cm2) cm2.textContent = selWeek ? weekLabel(selWeek) : monthLabel(selMonth);
@@ -942,7 +978,7 @@ function storeHtml(code){
   <a class="m-back-btn" href="#/">${ic("chevL")}Back</a><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>All stores</a>
   ${controlsHtml()}
   <div class="m-page-head"><div><h1>${esc(s.name)}</h1><p>${esc(s.code)} · ${esc(s.circle)} circle · ${selWeek?weekLabel(selWeek):monthLabel(selMonth)}</p></div></div>
-  ${checklistViewHtml(code)}
+  ${weekBlocked ? "" : checklistViewHtml(code)}
   ${(list.length||pend.length) ? `<div class="grid">${(()=>{
       // Section order when placeholders exist: approved live + blank pending
       // cards in their section slots; extra (admin upload) photos after.
