@@ -856,8 +856,8 @@ function controlsHtml(){
     <button type="button" class="m-wbtn" id="weekPrev" title="Previous week">${ic("chevL")}</button>
     <select id="weekSel" aria-label="Select week">${weeksList().map(w=>`<option value="${w}" ${w===selWeek?"selected":""}>${weekLabel(w)}${w===thisWeekMonday()?" (current)":""}</option>`).join("")}</select>
     <button type="button" class="m-wbtn" id="weekNext" title="Next week">${ic("chevR")}</button>
-    <span class="m-wsub">Sirf approved photos dikhte hain</span></div></div>
-  <div class="m-filters"><div class="m-search">${ic("search")}<input type="search" id="q" placeholder="Store ya city search karo…" value="${esc(query)}" aria-label="Search stores"></div>
+    <span class="m-wsub">Only approved photos are shown</span></div></div>
+  <div class="m-filters"><div class="m-search">${ic("search")}<input type="search" id="q" placeholder="Search by store or city…" value="${esc(query)}" aria-label="Search stores"></div>
     <select id="sortSel" class="m-inp" style="width:auto;min-height:44px"><option value="name" ${selSort==="name"?"selected":""}>Sort: Name</option>
     <option value="circle" ${selSort==="circle"?"selected":""}>Sort: Circle</option>
     <option value="photos" ${selSort==="photos"?"selected":""}>Sort: Most photos</option></select>
@@ -889,8 +889,8 @@ function galleryHtml(){
     <button class="m-btn m-btn-ghost m-btn-sm" onclick="toggleTheme()" style="color:#fff;border-color:rgba(255,255,255,.4)">${ic(document.documentElement.dataset.theme==="dark"?"sun":"moon")}</button>
     ${user?`<a class="m-btn m-btn-amber m-btn-sm" href="#/admin">${isAdmin()?"Admin":roleLabel(profile?.role)} Panel${pendingSubmissions().length?` (${pendingSubmissions().length})`:""}</a>`
       :`<a class="m-btn m-btn-amber m-btn-sm" href="#/login">Sign in</a>`}</div>
-    <h1>Har store, har <em>hafte</em>.</h1>
-    <p>${stores.length} stores ki weekly photos — bina login ke. Week chuno, circle chuno, store kholo.</p></div>
+    <h1>Every store, every <em>week</em>.</h1>
+    <p>Weekly photos from ${stores.length} stores — no login required. Select a week and circle, then open a store.</p></div>
   <div class="m-pub-body">${publicKpiHtml()}${controlsHtml()}
   ${shown.length ? `<div class="m-grid">${shown.map(s=>{
       const first = inMonth.find(p=>p.store_code===s.code);
@@ -901,7 +901,7 @@ function galleryHtml(){
         <span class="m-count">${ic("image")}${cnt} photos</span></div>
         <div class="m-body"><h4>${esc(s.name)}</h4><div class="m-meta">${esc(s.code)} · ${esc(s.circle)} circle<br>${selWeek?weekLabel(selWeek):monthLabel(selMonth)}</div></div></a>`;
     }).join("")}</div>`
-  : `<div class="m-empty">Is week / circle me koi store nahi mila. Week ya circle badal ke dekho.</div>`}
+  : `<div class="m-empty">No stores found for this week / circle. Try a different week or circle.</div>`}
   </div>`;
 }
 
@@ -915,7 +915,7 @@ function storeHtml(code){
   lbList = list;
   const cm2=$("#coverMonth"); if(cm2) cm2.textContent = selWeek ? weekLabel(selWeek) : monthLabel(selMonth);
   return `<div class="m-pub-body" style="padding-top:20px">
-  <a class="m-back-btn" href="#/">${ic("chevL")}Wapas</a><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>All stores</a>
+  <a class="m-back-btn" href="#/">${ic("chevL")}Back</a><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>All stores</a>
   ${controlsHtml()}
   <div class="m-page-head"><div><h1>${esc(s.name)}</h1><p>${esc(s.code)} · ${esc(s.circle)} circle · ${selWeek?weekLabel(selWeek):monthLabel(selMonth)}</p></div></div>
   ${checklistViewHtml(code)}
@@ -959,8 +959,8 @@ function loginHtml(){
   const pw = (id,ph,ac)=>`<div class="m-input-wrap">${ic("lock")}<input class="m-inp" type="password" id="${id}" placeholder="${ph}" autocomplete="${ac}">
     <button type="button" class="m-eye" data-showpw="${id}" aria-label="Show or hide password">${ic("eye")}</button></div>`;
   const brand = `<div class="m-brand">${logoRowM("Weekly store photos")}
-    <div class="m-brand-mid"><h2>Har store, har <em>hafte</em>, ek nazar me.</h2>
-    <p>${stores.length||53} stores apni photos Monday–Tuesday submit karte hain. Review, retake aur gallery — sab week-on-week.</p>
+    <div class="m-brand-mid"><h2>Every store, every <em>week</em>, at a glance.</h2>
+    <p>${stores.length||53} stores submit their photos every Monday–Tuesday. Review, retake and gallery — all week on week.</p>
     <div class="m-tiles"><div class="m-tile">${ic("camera")}<b>Mon–Tue</b><span>Submission window</span></div>
     <div class="m-tile">${ic("checkCircle")}<b>Review</b><span>Approve / retake</span></div>
     <div class="m-tile">${ic("image")}<b>Gallery</b><span>Week-wise photos</span></div></div></div>
@@ -970,19 +970,19 @@ function loginHtml(){
   return `<div class="m-auth">${brand}
   <div class="m-auth-form"><div class="m-auth-card">
   <h1>${tab==="login"?"Welcome back":"Request access"}</h1>
-  <p class="m-sub">${tab==="login"?"Apne Store View account se sign in karo.":"Details bharo, admin approve karega."}</p>
+  <p class="m-sub">${tab==="login"?"Sign in to your Store View account.":"Fill in your details; an admin will approve your access."}</p>
   ${tab==="login" ? `
   <div class="m-field"><label for="liEmail">Email</label><div class="m-input-wrap">${ic("mail")}<input class="m-inp" type="email" id="liEmail" placeholder="name@shadowfax.in" autocomplete="username"></div></div>
   <div class="m-field"><label for="liPass">Password</label>${pw("liPass","••••••••","current-password")}</div>
   <div class="m-auth-row"><span></span><button type="button" class="m-link" id="liForgot">Forgot password?</button></div>
   <div class="msg" id="liMsg"></div>
   <button class="m-btn m-btn-primary" style="width:100%" id="liBtn">Sign in</button>
-  <div class="m-divider">ya</div>
-  <div class="m-auth-foot">Account nahi hai? <button type="button" class="m-link" onclick="authTab='register';render(false)">Request access</button><br>
-  Bina login ke dekho: <a class="m-link" href="#/" style="text-decoration:none">Public gallery</a><br>
-  Store team? Login nahi chahiye — <a class="m-link" href="#/submit" style="text-decoration:none">Submit Photos</a></div>`
+  <div class="m-divider">or</div>
+  <div class="m-auth-foot">Don't have an account? <button type="button" class="m-link" onclick="authTab='register';render(false)">Request access</button><br>
+  View without logging in: <a class="m-link" href="#/" style="text-decoration:none">Public gallery</a><br>
+  Store team? No login needed — <a class="m-link" href="#/submit" style="text-decoration:none">Submit Photos</a></div>`
   : `
-  <div class="m-two"><div class="m-field"><label for="rgName">Full name</label><div class="m-input-wrap">${ic("users")}<input class="m-inp" type="text" id="rgName" placeholder="Apna naam" autocomplete="name"></div></div>
+  <div class="m-two"><div class="m-field"><label for="rgName">Full name</label><div class="m-input-wrap">${ic("users")}<input class="m-inp" type="text" id="rgName" placeholder="Your full name" autocomplete="name"></div></div>
   <div class="m-field"><label for="rgEmail">Work email</label><div class="m-input-wrap">${ic("mail")}<input class="m-inp" type="email" id="rgEmail" placeholder="name@shadowfax.in" autocomplete="email"></div></div></div>
   <div class="m-field"><label for="rgPass">Password</label>${pw("rgPass","Minimum 8 characters","new-password")}</div>
   <div class="m-field"><label for="rgPass2">Confirm password</label>${pw("rgPass2","Repeat password","new-password")}</div>
@@ -997,7 +997,7 @@ function loginHtml(){
   <p class="sub" id="rgAdminNote" style="display:none">Admin sees all circles — circle selection is not required. Admin approval is still mandatory.</p>
   <div class="msg" id="rgMsg"></div>
   <button class="m-btn m-btn-primary" style="width:100%" id="rgBtn">Send request</button>
-  <div class="m-auth-foot">Pehle se account hai? <button type="button" class="m-link" onclick="authTab='login';render(false)">Sign in</button></div>`}
+  <div class="m-auth-foot">Already have an account? <button type="button" class="m-link" onclick="authTab='login';render(false)">Sign in</button></div>`}
   </div></div></div>`;
 }
 
@@ -2009,7 +2009,7 @@ function adminUsersHtml(){
   </table></div>`:`<p class="sub">No pending registration requests.</p>`}
   </div>
   <div class="apanel"><h3>👥 Create User ID (Admin / Circle Head / AM)</h3>
-    <p class="sub">ID banne par ek temporary password dikhega — wo CH/AM ko bhej dena, first login ke baad wo <b>Change Password</b> se apna password set kar lenge. CH/AM ko sirf unke assigned circles dikhenge.</p>
+    <p class="sub">A temporary password will be shown once the ID is created — share it with the CH/AM; after their first login they can set their own password via <b>Change Password</b>. CH/AM users can see only their assigned circles.</p>
     <div class="formrow">
       <div><label>Name</label><input type="text" id="nuName" placeholder="Full name"></div>
       <div><label>Official email</label><input type="email" id="nuEmail" placeholder="name@shadowfax.in"></div>
@@ -2019,12 +2019,12 @@ function adminUsersHtml(){
     </div>
     <div id="nuCirclesWrap"><label>Assigned circles</label>
     ${circleChecksHtml("nu",[])}</div>
-    <p class="sub" id="nuAdminNote" style="display:none">Admin sees all circles — assigned circles select karne ki zaroorat nahi.</p>
+    <p class="sub" id="nuAdminNote" style="display:none">Admin sees all circles — no circle selection is required.</p>
     <div class="msg" id="nuMsg"></div>
     ${createdUserInfo?`<div class="scopebanner"><b>ID created:</b> ${esc(createdUserInfo.email)} (${roleLabel(createdUserInfo.role)})<br>
       Temporary password: <b id="nuTempPass">${esc(createdUserInfo.password)}</b>
       <button class="btn sm plain" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(createdUserInfo.password)}');toast('Password copied')">📋 Copy</button>
-      <br><small>Ye password abhi bhej do — dobara nahi dikhega.</small></div>`:""}
+      <br><small>Share this password now — it will not be shown again.</small></div>`:""}
     <p><button class="btn gold" id="nuCreate">Create ID</button></p>
   </div>
   <div class="apanel"><h3>All users (${approvedUsers.length})</h3>
@@ -2043,7 +2043,7 @@ function adminUsersHtml(){
         <button class="btn sm ${u.active===false?"gold":"danger"}" onclick="toggleUserActive('${u.id}', ${u.active===false})">
           ${u.active===false?"Activate":"Deactivate"}</button>
       </td></tr>`).join("")}
-  </table></div>`:`<p class="sub">No profiles yet — pehle SQL <b>04_roles_retake.sql</b> run karo, phir yahan IDs banao.</p>`}
+  </table></div>`:`<p class="sub">No profiles yet — first run SQL <b>04_roles_retake.sql</b>, then create IDs here.</p>`}
   </div>`);
 }
 function bindAdminUsers(){
@@ -2057,8 +2057,8 @@ function bindAdminUsers(){
     const name=$("#nuName").value.trim(), email=$("#nuEmail").value.trim().toLowerCase(),
           role=$("#nuRole").value, circles=pickedCircles("nu");
     const msg=(t,ok)=>{const m=$("#nuMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
-    if(!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("Name aur sahi official email daalo.",false);
-    if(role!=="admin" && !circles.length) return msg("CH/AM ke liye kam se kam ek circle select karo.",false);
+    if(!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg("Please enter a name and a valid official email.",false);
+    if(role!=="admin" && !circles.length) return msg("Please select at least one circle for CH/AM.",false);
     btn.disabled=true;
     const tempPassword = "Sfx@" + Math.random().toString(36).slice(2,8) + Math.floor(10+Math.random()*90);
     try{
@@ -2068,7 +2068,7 @@ function bindAdminUsers(){
       const {data,error} = await sb2.auth.signUp({email, password:tempPassword});
       if(error) throw error;
       const uid = data.user?.id;
-      if(!uid) throw new Error("User ID nahi mili — Supabase Auth me 'Confirm email' OFF karo (Authentication → Providers → Email), phir dobara try karo.");
+      if(!uid) throw new Error("User ID was not returned — turn OFF 'Confirm email' in Supabase Auth (Authentication → Providers → Email), then try again.");
       let ins = await sb.from("profiles").insert(
         {id:uid, name, email, role, circles: role==="admin"?[]:circles, active:true, approval_status:"approved"});
       if(ins.error && /approval_status/.test(ins.error.message||""))
@@ -2092,14 +2092,14 @@ async function toggleUserActive(id, activate){
   const {error}=await sb.from("profiles").update({active:activate}).eq("id",id);
   if(error) return toast(error.message,false);
   await loadData(); render(false);
-  toast(activate?"User activated ✓":"User deactivated — panel access band.");
+  toast(activate?"User activated ✓":"User deactivated — panel access removed.");
 }
 
 async function approveRegistration(id){
   const u = profiles.find(x=>x.id===id); if(!u) return;
   const role=$("#preg-role-"+id).value;
   const circles=$("#preg-circles-"+id).value.split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
-  if(role!=="admin" && !circles.length) return toast("CH/AM ke liye kam se kam ek circle rakho.",false);
+  if(role!=="admin" && !circles.length) return toast("Please keep at least one circle for CH/AM.",false);
   const {error}=await sb.from("profiles").update(
     {role, circles: role==="admin"?[]:circles, active:true, approval_status:"approved"}).eq("id",id);
   if(error) return toast(error.message,false);
@@ -2113,7 +2113,7 @@ async function approveRegistration(id){
 async function rejectRegistration(id){
   const u = profiles.find(x=>x.id===id); if(!u) return;
   const ok = await confirmModal("Reject registration?",
-    `${u.name||""} (${u.email}) ki registration request reject ho jayegi. Request remove ho jayegi taaki wo dobara register kar sake.`,
+    `The registration request from ${u.name||""} (${u.email}) will be rejected and removed, so they can register again.`,
     "Reject");
   if(!ok) return;
   const {error}=await sb.from("profiles").delete().eq("id",id);
@@ -2125,7 +2125,7 @@ async function rejectRegistration(id){
 /* ---------- Change password ---------- */
 function adminPasswordHtml(){
   return adminShell("password", `<div class="apanel"><h3>🔑 Change Password</h3>
-  <p class="sub">Apna naya password set karo (kam se kam 8 characters).</p>
+  <p class="sub">Set your new password (minimum 8 characters).</p>
   <label>New password</label><input type="password" id="cpPass" autocomplete="new-password">
   <label>Confirm new password</label><input type="password" id="cpPass2" autocomplete="new-password">
   <div class="msg" id="cpMsg"></div>
@@ -2135,8 +2135,8 @@ function bindAdminPassword(){
   $("#cpBtn").onclick=async()=>{
     const a=$("#cpPass").value, b=$("#cpPass2").value;
     const msg=(t,ok)=>{const m=$("#cpMsg");m.className="msg "+(ok?"ok":"err");m.textContent=t;};
-    if(a.length<8) return msg("Password kam se kam 8 characters ka rakho.",false);
-    if(a!==b) return msg("Dono password match nahi kar rahe.",false);
+    if(a.length<8) return msg("Password must be at least 8 characters.",false);
+    if(a!==b) return msg("Both passwords do not match.",false);
     const {error}=await sb.auth.updateUser({password:a});
     if(error) return msg(error.message,false);
     msg("Password updated ✓",true); $("#cpPass").value=""; $("#cpPass2").value="";
@@ -2158,8 +2158,8 @@ async function bindRetake(token){
   const body=$("#retakeBody");
   retakeData = await loadRetake(token);
   if(!retakeData){
-    body.innerHTML=`<p class="sub" style="color:#b3261e"><b>Ye retake link valid nahi hai ya expire ho gaya hai.</b>
-    Naya link ke liye apne Circle Head / AM se sampark karo.</p>`;
+    body.innerHTML=`<p class="sub" style="color:#b3261e"><b>This retake link is invalid or has expired.</b>
+    Please contact your Circle Head / AM for a new link.</p>`;
     return;
   }
   retakeFiles={}; retakeCheck={};
@@ -2169,8 +2169,8 @@ async function bindRetake(token){
   body.innerHTML=`
   <p class="sub"><b>${esc(retakeData.store_name||"")}</b> (${esc(retakeData.store_code||"")} · ${esc(retakeData.circle||"")} circle)
    — ${monthLabel(retakeData.month)}<br>
-   Kuch photos/checklist correction ke liye wapas aayi hain. Sirf neeche wale sections dobara bhejo —
-   baaki ${approved.length} approved photo(s) live hain, unhe dobara nahi bhejna.</p>
+   Some photos / checklist items have been returned for correction. Please resubmit only the sections below —
+   the remaining ${approved.length} approved photo(s) are already live and do not need to be sent again.</p>
   ${approved.length?`<p class="sub">✓ Approved: ${approved.map(esc).join(", ")}</p>`:""}
   ${(retakeData.flagged_checklist||[]).length?`<h2 style="font-size:20px;margin-top:24px">Checklist correction</h2>
     ${(retakeData.flagged_checklist||[]).map(c=>`<div class="chkrow">
@@ -2194,7 +2194,7 @@ async function bindRetake(token){
   const total=(retakeData.retake_photos||[]).length;
   const refresh=()=>{
     const done=Object.keys(retakeFiles).length;
-    $("#rtCount").textContent=`${done} of ${total} retake photos added`+(done<total?" — sab mandatory hain.":" — all done ✓");
+    $("#rtCount").textContent=`${done} of ${total} retake photos added`+(done<total?" — all are mandatory.":" — all done ✓");
     $("#rtProg").style.width=(total?done/total*100:100)+"%";
     $("#rtSubmit").disabled = done<total;
   };
@@ -2248,7 +2248,7 @@ async function bindRetake(token){
         submittedBy:retakeData.submitted_by, submitterEmail:retakeData.submitter_email||"",
         approveLink:siteLink("#/admin/submissions/"+retakeData.submission_id)});
       body.innerHTML=`<p class="sub" style="color:#17652c"><b>Resubmitted ✓</b>
-        Aapki retake photos approval ke liye bhej di gayi hain. Update aapki official email par aayega.</p>`;
+        Your retake photos have been submitted for approval. Updates will be sent to your official email.</p>`;
       window.scrollTo(0,0);
     }catch(e){ msg("Resubmit failed: "+(e.message||String(e))+" — please try again.",false);
       $("#rtSubmit").disabled=false; }
@@ -2508,12 +2508,12 @@ function adminDashHtml(){
     ${kpi("checkCircle","var(--ok-bg)","var(--ok)",submitted+"/"+scoped.length,"Submitted this week",(dSub>=0?"▲ +":"▼ ")+dSub+" vs last week",dSub>=0?"up":"down")}
     ${kpi("shield","var(--info-bg)","var(--info)",approved,"Approved",pendingSubmissions().length+" in review","flat")}
     ${kpi("refresh","var(--warn-bg)","var(--warn)",retake,"Retake pending","retake any day","flat")}
-    ${kpi("alert","var(--err-bg)","var(--err)",notSub.length,"Not submitted yet",notSub.length?"reminder jayega":"sab ho gaya",notSub.length?"down":"up")}
+    ${kpi("alert","var(--err-bg)","var(--err)",notSub.length,"Not submitted yet",notSub.length?"reminder will be sent":"all submitted",notSub.length?"down":"up")}
   </div>
   <div class="m-cols2"><div class="m-panel"><h3>Circle-wise submission</h3><p class="m-p-sub">${weekLabel(wk)} — submitted stores per circle</p>${circleRows}</div>
   <div><div class="m-panel"><h3>Week-on-week trend</h3><p class="m-p-sub">Submitted stores, last 4 weeks</p><div class="m-trend">${trend}</div></div>
-  <div class="m-panel"><h3>Abhi pending hai</h3><p class="m-p-sub">In stores ko reminder jayega</p>
-  ${pendList.length?pendList.map(x=>`<div class="m-list-row"><div class="m-grow"><b>${esc(x.name)}</b><span>${esc(x.code)} · ${esc(x.circle)} circle</span></div><span class="m-chip m-chip-err">${ic("alert")}Not submitted</span></div>`).join(""):'<p class="m-p-sub" style="margin:0">Sab submit ho gaya</p>'}
+  <div class="m-panel"><h3>Still pending</h3><p class="m-p-sub">A reminder will be sent to these stores</p>
+  ${pendList.length?pendList.map(x=>`<div class="m-list-row"><div class="m-grow"><b>${esc(x.name)}</b><span>${esc(x.code)} · ${esc(x.circle)} circle</span></div><span class="m-chip m-chip-err">${ic("alert")}Not submitted</span></div>`).join(""):'<p class="m-p-sub" style="margin:0">All stores have submitted</p>'}
   ${notSub.length>8?`<p class="m-p-sub" style="margin:10px 0 0">+ ${notSub.length-8} more stores</p>`:""}
   </div></div></div>
   ${submissionDashHtml()}
