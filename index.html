@@ -580,11 +580,14 @@ body{padding-bottom:0}}
 button.m-bn-btn{cursor:pointer;font-family:inherit}
 
 /* Fixed sidebar + tighter after-login density (25 Dec) */
-/* overflow-x:hidden on html/body breaks position:sticky; clip does not */
+/* Sidebar is position:fixed on desktop so it never scrolls away,
+   not even at the page bottom; only the main content scrolls. */
 html,body{overflow-x:clip}
 @media(min-width:821px){
-  .m-shell{align-items:start}
-  .m-side{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;align-self:start;padding:16px 14px;scrollbar-width:thin}
+  .m-shell{display:block;min-height:100dvh}
+  .m-side{position:fixed;left:0;top:0;width:236px;height:100vh;height:100dvh;overflow-y:auto;z-index:30;padding:16px 14px;scrollbar-width:thin}
+  .m-main{margin-left:236px;margin-right:auto;width:auto}
+  body:has(.m-shell) footer{margin-left:236px}
   .m-side .m-logo-row{padding:0 8px 14px}
   .m-nav-btn{padding:9px 11px;min-height:40px;font-size:13.5px}
   .m-main{padding:18px 22px 44px}
