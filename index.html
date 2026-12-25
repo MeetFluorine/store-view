@@ -3,6 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dedicated Store Arrangement</title>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("sv-theme");if(t)document.documentElement.dataset.theme=t;
+else if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.dataset.theme="dark";}catch(e){}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;flex-direction:column;font-family:Arial,Helvetica,sans-serif;background:#f0f4f8;color:#122}
 header{background:#0d2b45;color:#fff;padding:44px 24px 34px;text-align:center;position:relative}
@@ -189,6 +193,70 @@ figure.pendingph figcaption small{display:block;font-weight:normal;letter-spacin
 .authtabs button{flex:1;border:1.5px solid #0d2b45;background:#fff;color:#0d2b45;border-radius:999px;padding:10px;font-size:15px;font-weight:bold;cursor:pointer}
 .authtabs button.on{background:#0d2b45;color:#fff}
 .scopebanner{background:#fdf6e3;border:1px solid #e5c07b;border-radius:12px;padding:12px 16px;margin:0 0 16px}
+
+/* ===== UI redesign 25 Dec 2026: navy + amber minimal, dark mode ===== */
+:root{--navy:#0d2b45;--navy2:#123a5c;--amber:#e8b44a;--bg:#f4f7fa;--card:#fff;--ink:#16283a;--mut:#5a6978;--line:#dbe4ec;--soft:#f7fafc}
+html[data-theme=dark]{--bg:#0b1622;--card:#132435;--ink:#e8f0f7;--mut:#9db4c8;--line:#24405c;--soft:#0f2033}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3,.stat b,.dashcard b,.pubkpi b{font-family:Manrope,Inter,sans-serif}
+header{background:linear-gradient(135deg,#0a2238,#123a5c 60%,#173f61);padding:34px 24px 28px}
+header h1{font-size:32px;letter-spacing:-.5px}
+.wrap{max-width:1240px}
+.card,.panel,.apanel,.stat,.chkcard,.chkcollapse,figure,.empty,.pubkpi{background:var(--card);color:var(--ink)}
+h2,.apanel h3,.cardtxt b,figcaption,.chkcard h3,.panel label,.apanel label{color:var(--ink)}
+.sub,.cardtxt small,.stat small,footer{color:var(--mut)}
+.card{transition:transform .15s,box-shadow .15s}.card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(13,43,69,.16)}
+.controls input[type=search],.controls select,.panel input,.panel select,.apanel input,.apanel select{background:var(--card);color:var(--ink);border-color:var(--line)}
+input:focus,select:focus{outline:2px solid var(--amber);outline-offset:1px}
+.chip{background:var(--card);color:var(--ink);border-color:var(--line)}
+.chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+html[data-theme=dark] .chip.active{background:var(--amber);color:var(--navy);border-color:var(--amber)}
+.btn.plain,.btn.ghost{background:var(--card);color:var(--ink)}
+.tbl th{color:var(--mut);border-color:var(--line)}.tbl td{border-color:var(--line)}
+.dashcard{background:var(--soft);border-color:var(--line)}.dashcard b{color:var(--ink)}
+html[data-theme=dark] .dashcard.gold{background:#2a2410}html[data-theme=dark] .dashcard.green{background:#10281a}
+html[data-theme=dark] .dashcard.red{background:#2c1414}html[data-theme=dark] .dashcard.amber{background:#2a1f0d}
+.pcard,.prev,.seccard{background:var(--soft)}
+.weekbar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px}
+.weekbar button{width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:18px;cursor:pointer}
+.weekbar button:hover{background:var(--amber);color:var(--navy)}
+.weekbar select{border:0!important;font-weight:700;padding:6px 4px}
+.kpiprog{flex:1;min-width:140px}.kpiprog .bar{height:10px;background:var(--line);border-radius:999px;overflow:hidden}
+.kpiprog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),#2e7d4f);border-radius:999px}
+.delta{font-weight:700;font-size:13px}.delta.up{color:#2e7d4f}.delta.down{color:#b3261e}
+/* login */
+.loginwrap{display:grid;grid-template-columns:1fr 1.1fr;max-width:880px;margin:10px auto;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 14px 44px rgba(13,43,69,.16)}
+.loginbrand{background:linear-gradient(160deg,#0a2238,#173f61);color:#fff;padding:38px 32px;display:flex;flex-direction:column;gap:14px}
+.loginbrand h2{color:#fff;font-size:27px;margin:0}.loginbrand p{color:#bcd;margin:0;line-height:1.55;font-size:14px}
+.loginbrand .gold{color:var(--amber);font-weight:800;letter-spacing:1.5px;font-size:12px;text-transform:uppercase}
+.loginform{padding:34px 36px}.loginform h2{margin:0 0 4px;font-size:24px}
+.pwwrap{position:relative}.pwwrap button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);cursor:pointer;font-size:13px;font-weight:700}
+.loginform input[type=email],.loginform input[type=password],.loginform input[type=text]{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;background:var(--card);color:var(--ink)}
+.loginform label{display:block;font-weight:700;margin:16px 0 6px;font-size:14px}
+.rolepills{display:flex;gap:8px;flex-wrap:wrap}
+.rolepills button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer}
+.rolepills button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+html[data-theme=dark] .rolepills button.on{background:var(--amber);color:var(--navy);border-color:var(--amber)}
+.circlechecks label{border-color:var(--line);color:var(--ink)}
+.circlechecks label:has(input:checked){background:var(--amber);color:var(--navy);border-color:var(--amber);font-weight:700}
+.loginbtn{width:100%;padding:13px;font-size:16px;font-weight:800;margin-top:20px}
+.forgot{background:none;border:0;color:var(--mut);cursor:pointer;font-size:13px;text-decoration:underline;padding:0}
+.storenote{margin-top:18px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--mut);line-height:1.5}
+/* admin layout: sidebar desktop, bottom nav phone */
+.adminlayout{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start}
+.adminmenu{flex-direction:column;position:sticky;top:16px;border-radius:18px}
+.adminmenu a{display:block}
+.bottomnav{display:none}
+@media(max-width:820px){
+ .loginwrap{grid-template-columns:1fr}.loginbrand{padding:24px}.loginform{padding:24px}
+ .adminlayout{grid-template-columns:1fr}.adminmenu{display:none}
+ .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--navy);z-index:15;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .bottomnav a{flex:1;text-align:center;color:#cfe0ef;text-decoration:none;font-size:11px;padding:6px 2px;border-radius:10px}
+ .bottomnav a.active{background:var(--amber);color:var(--navy);font-weight:800}
+ .bottomnav a span{display:block;font-size:18px}
+ body{padding-bottom:64px}
+}
+.themebtn{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;width:38px;height:38px;cursor:pointer;font-size:16px}
 </style></head><body>
 <header>
   <div class="topbar" id="topbar"></div>
@@ -265,7 +333,7 @@ async function notify(payload){
   try{ await fetch(NOTIFY_WEBHOOK_URL,{method:"POST",mode:"no-cors",
     headers:{"Content-Type":"text/plain"},body:JSON.stringify(payload)}); }catch(e){}
 }
-let selMonth = null, selCircle = "All", query = "";
+let selMonth = null, selCircle = "All", query = "", selWeek = null, selSort = "name";
 let lbList = [], lbIdx = 0;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -290,6 +358,25 @@ function weekMondayOf(dateStr){
 const thisWeekMonday = () => weekMondayOf(istParts().date);
 const submissionWeek = x => x.week_start || weekMondayOf(istParts(new Date(x.created_at)).date);
 let weekLock = { storeCode:"", submittedOn:"", checking:false };
+/* Week-on-week UI (25 Dec 2026): photos/checklists stay month-keyed,
+   week maps to the month of its Monday; submissions use week_start. */
+const addWeeks=(wk,n)=>{const d=new Date(wk+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+7*n);return d.toISOString().slice(0,10);};
+function isoWeek(wk){const d=new Date(wk+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+3);
+  const y=d.getUTCFullYear(),jan=new Date(Date.UTC(y,0,4));
+  const w=1+Math.round(((d-jan)/864e5-3+((jan.getUTCDay()+6)%7))/7);return {w,y};}
+const fmtDay=ds=>new Date(ds+"T00:00:00Z").toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"UTC"});
+function weekLabel(wk){const sun=new Date(new Date(wk+"T00:00:00Z").getTime()+6*864e5).toISOString().slice(0,10);
+  return "Week "+isoWeek(wk).w+" · "+fmtDay(wk)+" – "+fmtDay(sun);}
+function weeksList(){
+  const set=new Set([thisWeekMonday(), selWeek].filter(Boolean));
+  submissions.forEach(x=>{try{set.add(submissionWeek(x));}catch(e){}});
+  [...new Set(approvedPhotos().map(p=>p.month))].forEach(m=>{
+    let d=weekMondayOf(m+"-01"); while(d.slice(0,7)<=m){set.add(d);d=addWeeks(d,1);} });
+  return [...set].sort().reverse();
+}
+function setWeek(wk){ selWeek=wk; selMonth=wk.slice(0,7); }
+function toggleTheme(){ const cur=document.documentElement.dataset.theme==="dark"?"light":"dark";
+  document.documentElement.dataset.theme=cur; try{localStorage.setItem("sv-theme",cur);}catch(e){} renderTopbar(); }
 
 async function loadData(){
   if(!configured){
@@ -349,6 +436,8 @@ async function loadData(){
   }
   const months = [...new Set(approvedPhotos().map(p=>p.month))].sort().reverse();
   if(!selMonth || !months.includes(selMonth)) selMonth = months[0] || new Date().toISOString().slice(0,7);
+  if(!selWeek){ const tw=thisWeekMonday();
+    setWeek(months.includes(tw.slice(0,7)) ? tw : weekMondayOf(selMonth+"-15")); }
 }
 /* Only approved photos are public. Pre-migration rows have no status. */
 const approvedPhotos = () => photos.filter(p=>!p.status || p.status==="approved");
@@ -418,12 +507,13 @@ function monthsList(){
   return [...ms].sort().reverse();
 }
 function renderTopbar(){
+  const themeBtn = `<button class="themebtn" title="Dark / light mode" onclick="toggleTheme()">${document.documentElement.dataset.theme==="dark"?"☀️":"🌙"}</button>`;
   const submitBtn = configured ? `<a class="btn gold" href="#/submit">📷 Submit Photos</a>` : "";
-  $("#topbar").innerHTML = (user && ["pending","rejected","inactive","none"].includes(profileState))
+  $("#topbar").innerHTML = themeBtn + ((user && ["pending","rejected","inactive","none"].includes(profileState))
     ? `<button class="btn ghost" onclick="logout()">Logout</button>`
     : user
     ? `${submitBtn}<a class="btn gold" href="#/admin">⚙ ${isAdmin()?"Admin":roleLabel(profile?.role)} Panel${pendingSubmissions().length?` (${pendingSubmissions().length})`:""}</a>${isAdmin()?`<a class="btn ghost" href="#/upload">＋ Upload Photos</a>`:""}<button class="btn ghost" onclick="logout()">Logout</button>`
-    : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : "");
+    : (configured ? `<a class="btn ghost" href="#/login">Admin Login</a>` : ""));
 }
 async function logout(){ await sb.auth.signOut(); user=null; profile=null; profiles=[]; submissions=[]; location.hash="#/"; render(); }
 
@@ -444,9 +534,19 @@ function publicKpiHtml(){
     submitted = new Set(approvedPhotos().filter(p=>p.month===selMonth && codes.has(p.store_code))
       .map(p=>p.store_code)).size;
   }
+  const pct = total ? Math.round(submitted/total*100) : 0;
+  let delta = "";
+  if(user && submissions.length && selWeek){
+    const codes = new Set(scope.map(x=>x.code));
+    const cnt = wk => new Set(submissions.filter(x=>submissionWeek(x)===wk && codes.has(x.store_code) &&
+      ["approved","pending","retake_pending"].includes(x.status)).map(x=>x.store_code)).size;
+    const d = cnt(selWeek) - cnt(addWeeks(selWeek,-1));
+    delta = `<span class="delta ${d>=0?"up":"down"}">${d>=0?"▲":"▼"} ${Math.abs(d)} vs last week</span>`;
+  }
   return `<div class="pubkpi"><b>${submitted} / ${total}</b>
     <div><b style="font-size:16px">Submitted Stores</b>
-    <small>${monthLabel(selMonth)} · ${selCircle==="All"?"All circles":esc(selCircle)+" circle"}</small></div></div>`;
+    <small>${selWeek?weekLabel(selWeek):monthLabel(selMonth)} · ${selCircle==="All"?"All circles":esc(selCircle)+" circle"} ${delta}</small></div>
+    <div class="kpiprog"><div class="bar"><i style="width:${pct}%"></i></div><small>${pct}% submitted</small></div></div>`;
 }
 function controlsHtml(){
   const circles = ["All", ...new Set(stores.map(s=>s.circle).filter(Boolean))];
@@ -454,7 +554,12 @@ function controlsHtml(){
   return `
   <div class="controls">
     <input type="search" id="q" placeholder="Search store name or code…" value="${esc(query)}">
-    <select id="monthSel">${monthsList().map(m=>`<option value="${m}" ${m===selMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select>
+    <div class="weekbar"><button type="button" id="weekPrev" title="Previous week">‹</button>
+    <select id="weekSel">${weeksList().map(w=>`<option value="${w}" ${w===selWeek?"selected":""}>${weekLabel(w)}</option>`).join("")}</select>
+    <button type="button" id="weekNext" title="Next week">›</button></div>
+    <select id="sortSel"><option value="name" ${selSort==="name"?"selected":""}>Sort: Name</option>
+    <option value="circle" ${selSort==="circle"?"selected":""}>Sort: Circle</option>
+    <option value="photos" ${selSort==="photos"?"selected":""}>Sort: Most photos</option></select>
   </div>
   <div class="chips">${circles.map(c=>`<button class="chip ${c===selCircle?"active":""}" data-circle="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
 }
@@ -463,7 +568,10 @@ function bindControls(onDetail){
   $("#q")?.addEventListener("input", e=>{ query=e.target.value;
     if(onDetail) toGallery();
     else { render(false); const q=$("#q"); q.focus(); q.setSelectionRange(q.value.length,q.value.length); } });
-  $("#monthSel")?.addEventListener("change", e=>{ selMonth=e.target.value; render(); });
+  $("#weekSel")?.addEventListener("change", e=>{ setWeek(e.target.value); toGallery(); });
+  $("#weekPrev") && ($("#weekPrev").onclick=()=>{ setWeek(addWeeks(selWeek,-1)); toGallery(); });
+  $("#weekNext") && ($("#weekNext").onclick=()=>{ setWeek(addWeeks(selWeek,1)); toGallery(); });
+  $("#sortSel")?.addEventListener("change", e=>{ selSort=e.target.value; toGallery(); });
   document.querySelectorAll("[data-circle]").forEach(b=>b.onclick=()=>{ selCircle=b.dataset.circle; toGallery(); });
 }
 function galleryHtml(){
@@ -472,7 +580,10 @@ function galleryHtml(){
     (selCircle==="All" || s.circle===selCircle) &&
     (s.name+" "+s.code).toLowerCase().includes(query.toLowerCase()) &&
     inMonth.some(p=>p.store_code===s.code));
-  $("#coverMonth").textContent = monthLabel(selMonth);
+  shown.sort((a,b)=> selSort==="circle" ? (a.circle+a.name).localeCompare(b.circle+b.name)
+    : selSort==="photos" ? inMonth.filter(p=>p.store_code===b.code).length-inMonth.filter(p=>p.store_code===a.code).length
+    : a.name.localeCompare(b.name));
+  $("#coverMonth").textContent = selWeek ? weekLabel(selWeek) : monthLabel(selMonth);
   return `
   <h2>Stores covered</h2><p class="sub">Select a store to view its arrangement photographs.</p>
   ${publicKpiHtml()}
@@ -484,7 +595,7 @@ function galleryHtml(){
         <img src="${esc(photoUrl(first))}" alt="${esc(s.name)}" loading="lazy">
         <div class="cardtxt"><div><b>${esc(s.name)}</b><small>${esc(s.code)} · ${esc(s.circle)} circle</small></div></div></a>`;
     }).join("")}</div>`
-  : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>No store photographs have been uploaded for this month yet.</p></div>`}
+  : `<div class="empty"><h2>No photos for ${selWeek?weekLabel(selWeek):monthLabel(selMonth)}</h2><p>No store photographs have been uploaded for this week yet.</p></div>`}
   <div class="foot">DEDICATED STORE ARRANGEMENT</div>`;
 }
 function bindGallery(){ bindControls(false); }
@@ -495,7 +606,7 @@ function storeHtml(code){
   const pend = pendingSectionsFor(code, selMonth)
     .filter(x=>!list.some(p=>(p.section||p.caption)===x.section));
   lbList = list;
-  $("#coverMonth").textContent = monthLabel(selMonth);
+  $("#coverMonth").textContent = selWeek ? weekLabel(selWeek) : monthLabel(selMonth);
   return `
   <a class="backbtn" href="#/"><span class="arr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></span>All stores</a>
   ${controlsHtml()}
@@ -526,10 +637,11 @@ function storeHtml(code){
     <figcaption>${esc((p.section||p.caption||"").toUpperCase())}</figcaption></figure>`).join("");
       return html;
     })()}</div>`
-  : `<div class="empty"><h2>No photos for ${monthLabel(selMonth)}</h2><p>${esc(s.name)} has no photographs for this month yet.</p></div>`}`;
+  : `<div class="empty"><h2>No photos for ${selWeek?weekLabel(selWeek):monthLabel(selMonth)}</h2><p>${esc(s.name)} has no photographs for this week yet.</p></div>`}`;
 }
 function openLb(i){ lbIdx=i; showLb(); $("#lb").style.display="flex"; }
-function showLb(){ const p=lbList[lbIdx]; $("#lbi").src=photoUrl(p); $("#lbc").textContent=p.section||p.caption||""; }
+function showLb(){ const p=lbList[lbIdx]; $("#lbi").src=photoUrl(p);
+  $("#lbc").textContent=(p.section||p.caption||"")+"  ·  "+(lbIdx+1)+" / "+lbList.length; }
 function stepLb(d){ lbIdx=(lbIdx+d+lbList.length)%lbList.length; showLb(); }
 function closeLb(){ $("#lb").style.display="none"; }
 document.addEventListener("keydown",e=>{ if($("#lb").style.display==="flex"){ if(e.key==="Escape")closeLb(); if(e.key==="ArrowRight")stepLb(1); if(e.key==="ArrowLeft")stepLb(-1);} });
@@ -537,36 +649,65 @@ document.addEventListener("keydown",e=>{ if($("#lb").style.display==="flex"){ if
 let authTab = "login";
 function loginHtml(){
   const tab = authTab;
-  return `<div class="panel"><h2>Manager Login</h2>
-  <p class="sub">Admin, Circle Head and AM login. Circle Head / AM see only their assigned circles.
-  New manager? Register below — access starts after admin approval.</p>
+  const pw = (id,ph,ac)=>`<div class="pwwrap"><input type="password" id="${id}" placeholder="${ph}" autocomplete="${ac}">
+    <button type="button" data-showpw="${id}">Show</button></div>`;
+  return `<div class="loginwrap">
+  <div class="loginbrand"><div class="gold">A Shadowfax Tracker</div>
+    <h2>Dedicated Store Arrangement</h2>
+    <p>Weekly store photographs, checklist and approvals — one clean view for Admin, Circle Head and AM.</p>
+    <p>📅 Submission window: <b>Monday – Tuesday</b><br>🔒 One submission per store per week<br>↩️ Retake links work any day</p>
+  </div>
+  <div class="loginform"><h2>${tab==="login"?"Welcome back":"Request access"}</h2>
+  <p class="sub">${tab==="login"?"Sign in with your official email.":"Access starts after admin approval."}</p>
   <div class="authtabs">
     <button type="button" class="${tab==="login"?"on":""}" onclick="authTab='login';render(false)">Login</button>
-    <button type="button" class="${tab==="register"?"on":""}" onclick="authTab='register';render(false)">Register</button>
+    <button type="button" class="${tab==="register"?"on":""}" onclick="authTab='register';render(false)">Request access</button>
   </div>
   ${tab==="login" ? `
-  <label>Email</label><input type="email" id="liEmail" autocomplete="username">
-  <label>Password</label><input type="password" id="liPass" autocomplete="current-password">
+  <label>Email</label><input type="email" id="liEmail" placeholder="name@shadowfax.in" autocomplete="username">
+  <label>Password</label>${pw("liPass","Your password","current-password")}
+  <p style="text-align:right;margin:8px 0 0"><button type="button" class="forgot" id="liForgot">Forgot password?</button></p>
   <div class="msg" id="liMsg"></div>
-  <p style="margin-top:20px"><button class="btn" id="liBtn">Login</button> <a class="btn ghost" href="#/">Back</a></p>`
+  <button class="btn gold loginbtn" id="liBtn">Login</button>
+  <div class="storenote">Store team? You do not need a login — use the direct
+    <a href="#/submit"><b>Submit Photos</b></a> link shared by your Circle Head / AM.</div>`
   : `
   <label>Full name</label><input type="text" id="rgName" placeholder="Full name" autocomplete="name">
   <label>Official email</label><input type="email" id="rgEmail" placeholder="name@shadowfax.in" autocomplete="email">
-  <label>Password</label><input type="password" id="rgPass" autocomplete="new-password" placeholder="Minimum 8 characters">
-  <label>Confirm password</label><input type="password" id="rgPass2" autocomplete="new-password">
-  <label>Role requested</label><select id="rgRole">
-    <option value="circle_head">Circle Head</option><option value="am">AM</option>
-    <option value="admin">Admin</option></select>
+  <label>Password</label>${pw("rgPass","Minimum 8 characters","new-password")}
+  <label>Confirm password</label>${pw("rgPass2","Repeat password","new-password")}
+  <label>Role requested</label>
+  <input type="hidden" id="rgRole" value="circle_head">
+  <div class="rolepills" id="rgRolePills">
+    <button type="button" data-role="circle_head" class="on">Circle Head</button>
+    <button type="button" data-role="am">AM</button>
+    <button type="button" data-role="admin">Admin</button></div>
   <div id="rgCirclesWrap"><label>Your circles</label>
   ${circleChecksHtml("rg",[])}</div>
   <p class="sub" id="rgAdminNote" style="display:none">Admin sees all circles — circle selection is not required.
   Admin approval is still mandatory.</p>
   <div class="msg" id="rgMsg"></div>
-  <p style="margin-top:20px"><button class="btn gold" id="rgBtn">Register</button> <a class="btn ghost" href="#/">Back</a></p>`}
-  </div>`;
+  <button class="btn gold loginbtn" id="rgBtn">Request access</button>
+  <div class="storenote">After submitting, your request stays <b>pending admin approval</b>.
+    You will be able to log in once an admin approves it.</div>`}
+  </div></div>`;
+}
+function bindShowPw(){
+  document.querySelectorAll("[data-showpw]").forEach(b=>b.onclick=()=>{
+    const i=$("#"+b.dataset.showpw); const show=i.type==="password";
+    i.type=show?"text":"password"; b.textContent=show?"Hide":"Show"; i.focus(); });
 }
 function bindLogin(){
+  bindShowPw();
   if(authTab==="register") return bindRegister();
+  $("#liForgot").onclick = async ()=>{
+    const email=$("#liEmail").value.trim(), m=$("#liMsg");
+    if(!email){ m.className="msg err"; m.textContent="Enter your email above first, then tap Forgot password."; return; }
+    const {error} = await sb.auth.resetPasswordForEmail(email);
+    m.className="msg "+(error?"err":"ok");
+    m.textContent = error ? error.message : "Password reset link sent to "+email+". Please check your inbox.";
+  };
+  $("#liPass").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#liBtn").click(); });
   $("#liBtn").onclick = async ()=>{
     const btn=$("#liBtn"); btn.disabled=true;
     const {data,error} = await sb.auth.signInWithPassword({email:$("#liEmail").value.trim(),password:$("#liPass").value});
@@ -591,8 +732,12 @@ function bindRegister(){
   const roleSel=$("#rgRole");
   const sync=()=>{ const adm=roleSel.value==="admin";
     $("#rgCirclesWrap").style.display=adm?"none":"";
-    $("#rgAdminNote").style.display=adm?"":"none"; };
-  roleSel.onchange=sync; sync();
+    $("#rgAdminNote").style.display=adm?"":"none";
+    document.querySelectorAll("#rgRolePills button").forEach(b=>
+      b.classList.toggle("on", b.dataset.role===roleSel.value)); };
+  document.querySelectorAll("#rgRolePills button").forEach(b=>
+    b.onclick=()=>{ roleSel.value=b.dataset.role; sync(); });
+  sync();
   $("#rgBtn").onclick=async()=>{
     const name=$("#rgName").value.trim(), email=$("#rgEmail").value.trim().toLowerCase(),
           pass=$("#rgPass").value, pass2=$("#rgPass2").value,
@@ -1065,7 +1210,7 @@ function checklistViewHtml(code){
   const avail = checklist.filter(c=>c.available).length;
   return `<div class="chkcollapse">
   <button class="chkhead" onclick="toggleChecklist(this)" aria-expanded="false">
-    <h2>Store Checklist — ${monthLabel(selMonth)} (${avail}/${checklist.length} available)</h2><span class="tog">+</span></button>
+    <h2>Store Checklist — ${selWeek?weekLabel(selWeek):monthLabel(selMonth)} (${avail}/${checklist.length} available)</h2><span class="tog">+</span></button>
   <div class="chkbody">
   ${sub ? `<p class="sub">Submitted by ${esc(sub.submitted_by||"")} · ${sub.status==="approved"?"approved":"partially approved — retake pending"}</p>` : ""}
   <div class="chkview">${CHECKLIST.map(g=>{
@@ -1493,11 +1638,12 @@ function circleOptions(selected){
 function adminShell(active, content){
   const item = (hash,label,key)=>`<a href="${hash}" class="${active===key?"active":""}">${label}</a>`;
   const admin = isAdmin();
+  const bitem=(hash,icon,label,key)=>`<a href="${hash}" class="${active===key?"active":""}"><span>${icon}</span>${label}</a>`;
   return `
   <h2>${admin?"Admin":roleLabel(profile?.role)} Panel</h2>
   <p class="sub">Logged in as ${esc(user.email||"")}${profile?` · ${esc(profile.name||"")} (${roleLabel(profile.role)})`:""}</p>
-  ${!admin?`<div class="scopebanner">Your circles: <b>${esc((profile?.circles||[]).join(", ")||"—")}</b> — aapko sirf in circles ke stores aur submissions dikhenge.</div>`:""}
-  <nav class="adminmenu">
+  ${!admin?`<div class="scopebanner">Your circles: <b>${esc((profile?.circles||[]).join(", ")||"—")}</b> — you can see only these circles' stores and submissions.</div>`:""}
+  <div class="adminlayout"><nav class="adminmenu">
     ${item("#/admin","🏠 Dashboard","dash")}
     ${admin?item("#/upload","＋ Upload Photos","upload"):""}
     ${admin?item("#/admin/stores","🏬 Manage Stores","stores"):""}
@@ -1509,7 +1655,13 @@ function adminShell(active, content){
     <span class="sp"></span>
     <a href="#/">👁 View Gallery</a>
   </nav>
-  ${content}`;
+  <div>${content}</div></div>
+  <nav class="bottomnav">
+    ${bitem("#/admin","🏠","Home","dash")}
+    ${bitem("#/admin/submissions","📥","Review","submissions")}
+    ${bitem("#/","🖼","Gallery","gallery")}
+    ${admin?bitem("#/admin/users","👥","Users","users"):bitem("#/admin/password","🔑","Password","password")}
+  </nav>`;
 }
 
 /* ---------- Users (Admin only): Circle Head / AM IDs ---------- */
@@ -1825,7 +1977,7 @@ function storagePanelHtml(){
 
 
 /* ---------- Submission dashboard / reports ---------- */
-let dashMonth=null, dashQuery="", dashCircle="All", dashStatus="All",
+let dashWeek=null, dashQuery="", dashCircle="All", dashStatus="All",
     dashNAItem=null, dashIncludePending=false;
 const checklistFlat = () => CHECKLIST.flatMap(g=>g.items.map(([item,qty])=>({group:g.group,item,qty})));
 function parseChecklist(sub){
@@ -1835,13 +1987,9 @@ function parseChecklist(sub){
   (Array.isArray(list)?list:[]).forEach(c=>{ if(c && c.item) map[c.item]=c; });
   return map;
 }
-function dashMonths(){
-  const ms=new Set([...monthsList(), ...submissions.map(x=>x.month).filter(Boolean)]);
-  return [...ms].sort().reverse();
-}
-function dashRows(month){
+function dashRows(week){
   return scopedStores().map(store=>{
-    const mine=submissions.filter(x=>x.store_code===store.code && x.month===month)
+    const mine=submissions.filter(x=>x.store_code===store.code && submissionWeek(x)===week)
       .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
     const pick=st=>mine.find(x=>x.status===st);
     const sub=pick("approved")||pick("pending")||pick("retake_pending")||pick("rejected")||null;
@@ -1886,16 +2034,16 @@ function downloadCsv(filename, rows){
   toast("Report downloaded: "+filename);
 }
 function downloadDashReport(kind){
-  const month=dashMonth, rows=dashRows(month);
+  const week=dashWeek, rows=dashRows(week);
   if(kind==="status"){
-    downloadCsv(`store-submission-status-${month}.csv`,
-      [["Store Code","Store Name","Circle","Month","Status","Submitted By","Official Email","Submitted Date","Checklist Available","Checklist Total","Not Available Items"],
-       ...rows.map(r=>[r.store.code,r.store.name,r.store.circle,monthLabel(month),r.status,
+    downloadCsv(`store-submission-status-${week}.csv`,
+      [["Store Code","Store Name","Circle","Week","Status","Submitted By","Official Email","Submitted Date","Checklist Available","Checklist Total","Not Available Items"],
+       ...rows.map(r=>[r.store.code,r.store.name,r.store.circle,weekLabel(week),r.status,
          r.sub?.submitted_by||"",contactOf(r.sub),String(r.sub?.created_at||"").slice(0,10),
          r.sub?r.availableCount:"",r.sub?r.totalItems:"",r.missing.join("; ")])]);
   } else if(kind==="matrix"){
     const items=checklistFlat();
-    downloadCsv(`store-checklist-matrix-${month}.csv`,
+    downloadCsv(`store-checklist-matrix-${week}.csv`,
       [["Store Code","Store Name","Circle","Status","Submitted By",...items.map(i=>`${i.item} (${i.group})`)],
        ...rows.map(r=>[r.store.code,r.store.name,r.store.circle,r.status,r.sub?.submitted_by||"",
          ...items.map(i=>{ const c=r.map[i.item];
@@ -1912,7 +2060,7 @@ function downloadDashReport(kind){
   }
 }
 function dashBodyHtml(){
-  const rows=dashRows(dashMonth), c=dashCounts(rows), na=dashNARows(rows);
+  const rows=dashRows(dashWeek), c=dashCounts(rows), na=dashNARows(rows);
   const q=dashQuery.toLowerCase();
   const shown=rows.filter(r=>
     (dashCircle==="All"||r.store.circle===dashCircle) &&
@@ -1934,7 +2082,7 @@ function dashBodyHtml(){
     <button class="btn sm plain" onclick="downloadDashReport('matrix')">⬇ Checklist Matrix (CSV)</button>
     <button class="btn sm plain" onclick="downloadDashReport('na')">⬇ Not Available Summary (CSV)</button>
   </p>
-  <h3 style="margin-top:24px">Store-wise submission — ${monthLabel(dashMonth)} (${shown.length} shown)</h3>
+  <h3 style="margin-top:24px">Store-wise submission — ${weekLabel(dashWeek)} (${shown.length} shown)</h3>
   <div style="overflow-x:auto"><table class="tbl">
     <tr><th>Store</th><th>Circle</th><th>Status</th><th>Submitted by</th><th>Date</th><th>Checklist</th><th>Not Available</th></tr>
     ${shown.map(r=>`<tr><td><b>${esc(r.store.name)}</b><br><small>${esc(r.store.code)}</small></td>
@@ -1946,7 +2094,7 @@ function dashBodyHtml(){
   </table></div>
   ${shown.length?"":`<p class="sub">No stores match the filters.</p>`}
   <h3 style="margin-top:28px">Not Available report</h3>
-  <p class="sub">Based on ${dashIncludePending?"approved + pending":"approved"} submissions for ${monthLabel(dashMonth)}.
+  <p class="sub">Based on ${dashIncludePending?"approved + pending":"approved"} submissions for ${weekLabel(dashWeek)}.
     Click an item to see which stores are missing it.</p>
   <div style="overflow-x:auto"><table class="tbl">
     <tr><th>Item</th><th>Group</th><th>Missing in</th><th></th><th>Circle breakdown</th></tr>
@@ -1965,26 +2113,26 @@ function dashBodyHtml(){
 function dashPickNA(el){ const it=el.dataset.naitem; dashNAItem=dashNAItem===it?null:it; updateDash(); }
 function updateDash(){ const el=$("#dashBody"); if(el) el.innerHTML=dashBodyHtml(); }
 function submissionDashHtml(){
-  const months=dashMonths();
-  if(!dashMonth || !months.includes(dashMonth)) dashMonth=months[0]||new Date().toISOString().slice(0,7);
+  const weeks=weeksList();
+  if(!dashWeek || !weeks.includes(dashWeek)) dashWeek=weeks.includes(thisWeekMonday())?thisWeekMonday():weeks[0];
   const circles=["All",...new Set(scopedStores().map(s=>s.circle))].sort((a,b)=>a==="All"?-1:b==="All"?1:a.localeCompare(b));
   return `<div class="apanel"><h3>📊 Submission Dashboard</h3>
-  <p class="sub">Kitne store ne submit kiya, kitna pending hai, kahan kya Not Available hai — month-wise report with downloads.</p>
+  <p class="sub">How many stores submitted, how much is pending, and what is Not Available where — week-wise report with downloads.</p>
   <div class="formrow">
-    <div><label>Month</label><select id="dashMonthSel">${months.map(m=>`<option value="${m}" ${m===dashMonth?"selected":""}>${monthLabel(m)}</option>`).join("")}</select></div>
+    <div><label>Week</label><select id="dashWeekSel">${weeks.map(w=>`<option value="${w}" ${w===dashWeek?"selected":""}>${weekLabel(w)}</option>`).join("")}</select></div>
     <div><label>Search store</label><input type="search" id="dashSearch" placeholder="Store name / code…" value="${esc(dashQuery)}"></div>
     <div><label>Circle</label><select id="dashCircleSel">${circles.map(c=>`<option ${c===dashCircle?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
     <div><label>Status</label><select id="dashStatusSel">${["All","Approved","Pending","Retake Pending","Not Submitted","Rejected"].map(st=>`<option ${st===dashStatus?"selected":""}>${st}</option>`).join("")}</select></div>
   </div>
   <label style="display:flex;gap:8px;align-items:center;font-weight:normal">
     <input type="checkbox" id="dashPendingChk" ${dashIncludePending?"checked":""} style="width:18px;height:18px">
-    Not Available report me pending submissions bhi shamil karo</label>
+    Include pending submissions in the Not Available report</label>
   <div id="dashBody">${dashBodyHtml()}</div>
   </div>`;
 }
 function bindSubmissionDash(){
-  const m=$("#dashMonthSel"); if(!m) return;
-  m.onchange=()=>{ dashMonth=m.value; updateDash(); };
+  const m=$("#dashWeekSel"); if(!m) return;
+  m.onchange=()=>{ dashWeek=m.value; updateDash(); };
   $("#dashSearch").oninput=e=>{ dashQuery=e.target.value; updateDash(); };
   $("#dashCircleSel").onchange=e=>{ dashCircle=e.target.value; updateDash(); };
   $("#dashStatusSel").onchange=e=>{ dashStatus=e.target.value; updateDash(); };
@@ -2002,7 +2150,13 @@ function weeklyLockPanelHtml(){
   const pending = mine.filter(x=>x.status==="pending").length;
   const retake = mine.filter(x=>x.status==="retake_pending").length;
   const notSubmitted = [...scoped].filter(c=>!submittedStores.has(c));
-  return `<div class="apanel"><h3>📅 This Week Submissions (week of ${esc(wk)})</h3>
+  const lastWk = new Set(submissions.filter(x=>scoped.has(x.store_code) &&
+    submissionWeek(x)===addWeeks(wk,-1) && x.status!=="rejected").map(x=>x.store_code)).size;
+  const dWk = submittedStores.size - lastWk;
+  const pctWk = scoped.size ? Math.round(submittedStores.size/scoped.size*100) : 0;
+  return `<div class="apanel"><h3>📅 This Week Submissions — ${weekLabel(wk)}</h3>
+    <div class="kpiprog" style="margin:10px 0"><div class="bar"><i style="width:${pctWk}%"></i></div>
+    <small>${pctWk}% submitted · <span class="delta ${dWk>=0?"up":"down"}">${dWk>=0?"▲":"▼"} ${Math.abs(dWk)} vs last week</span></small></div>
     <p class="sub">Form open Monday–Tuesday only, one submission per store per week. Retake links work any day.</p>
     <div class="statgrid">
       <div class="stat"><b>${submittedStores.size} / ${scoped.size}</b><small>Submitted this week</small></div>
@@ -2024,7 +2178,7 @@ function adminDashHtml(){
     <div class="stat"><b>${allCircles().length}</b><small>Circles</small></div>
     <div class="stat"><b>${approvedPhotos().length}</b><small>Total photos (live)</small></div>
     <div class="stat"><b>${pendingSubmissions().length}</b><small>Pending submissions</small></div>
-    <div class="stat"><b>${months.length}</b><small>Months covered</small></div>
+    <div class="stat"><b>${weeksList().length}</b><small>Weeks covered</small></div>
   </div>
   ${weeklyLockPanelHtml()}
   ${submissionDashHtml()}
@@ -2041,7 +2195,7 @@ function adminDashHtml(){
       :`<a class="btn gold" href="#/admin/submissions">📥 Pending Submissions</a>`}
     </p></div>
   <div class="apanel"><h3>Recent uploads</h3>
-  ${recent.length ? `<table class="tbl"><tr><th>Store</th><th>Month</th><th>Caption</th><th>Uploaded</th></tr>
+  ${recent.length ? `<table class="tbl"><tr><th>Store</th><th>Week</th><th>Caption</th><th>Uploaded</th></tr>
     ${recent.map(p=>`<tr><td><b>${esc(storeName(p.store_code))}</b><br><small>${esc(p.store_code||"")}</small></td>
       <td>${monthLabel(p.month)}</td><td>${esc(p.caption||"—")}</td>
       <td>${esc(String(p.created_at).slice(0,10))}${p.uploaded_by?`<br><small>${esc(p.uploaded_by)}</small>`:""}</td></tr>`).join("")}
