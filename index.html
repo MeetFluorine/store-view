@@ -578,6 +578,30 @@ body{padding-bottom:0}}
 .m-more-item:active{background:var(--bg)}
 .m-more-item .m-badge{margin-left:auto;background:var(--amber);color:#231500;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px}
 button.m-bn-btn{cursor:pointer;font-family:inherit}
+
+/* Fixed sidebar + tighter after-login density (25 Dec) */
+/* overflow-x:hidden on html/body breaks position:sticky; clip does not */
+html,body{overflow-x:clip}
+@media(min-width:821px){
+  .m-shell{align-items:start}
+  .m-side{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;align-self:start;padding:16px 14px;scrollbar-width:thin}
+  .m-side .m-logo-row{padding:0 8px 14px}
+  .m-nav-btn{padding:9px 11px;min-height:40px;font-size:13.5px}
+  .m-main{padding:18px 22px 44px}
+  .m-page-head{margin-bottom:14px}
+  .m-page-head h1{font-size:21px}
+  .m-kpis{gap:10px;margin-bottom:12px}
+  .m-kpi{padding:13px 14px}
+  .m-kpi b{font-size:23px}
+  .m-panel,.apanel{padding:14px 16px;margin-bottom:12px}
+  .m-panel .m-p-sub{margin-bottom:10px}
+  .m-cols2{gap:12px}
+  .m-bar-row{padding:5px 0;font-size:12.5px}
+  .m-list-row{padding:8px 0}
+  .m-trend{height:92px}
+  .m-grid{gap:12px}
+  .m-filters{margin-bottom:12px}
+}
 </style></head><body>
 <header>
   <div class="topbar" id="topbar"></div>
