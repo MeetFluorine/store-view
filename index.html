@@ -692,6 +692,25 @@ const ic=n=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColo
 const logoRowM=sub=>'<div class="m-logo-row"><div class="m-logo-mark">'+ic("store")+'</div><div><div class="m-logo-name">Store View</div><div class="m-logo-sub">'+sub+'</div></div></div>';
 const monthLabel = m => { const [y,mo]=m.split("-"); return new Date(y,mo-1,1).toLocaleString("en-IN",{month:"long",year:"numeric"}); };
 const photoUrl = p => p.url || sb.storage.from(BUCKET).getPublicUrl(p.storage_path).data.publicUrl;
+/* Egress fix (27 Dec 2026): gallery/review show 480px WebP thumbnail
+   (<path>.thumb.webp uploaded beside original); click/lightbox = full
+   original. Missing thumbnail falls back to original via onerror. */
+const thumbPath = path => path ? path.replace(/\.[^/.]+$/, "") + ".thumb.webp" : path;
+const thumbUrl = p => p.url || sb.storage.from(BUCKET).getPublicUrl(thumbPath(p.storage_path)).data.publicUrl;
+const thumbImg = (p,alt,extra="") => `<img src="${esc(thumbUrl(p))}" data-full="${esc(photoUrl(p))}" onerror="if(this.dataset.full&&this.src!==this.dataset.full)this.src=this.dataset.full" alt="${esc(alt)}" loading="lazy" ${extra}>`;
+async function uploadThumb(path, source){
+  try{
+    const bmp = await createImageBitmap(source);
+    const scale = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bmp.width*scale));
+    canvas.height = Math.max(1, Math.round(bmp.height*scale));
+    canvas.getContext("2d").drawImage(bmp,0,0,canvas.width,canvas.height);
+    const blob = await new Promise(r=>canvas.toBlob(r,"image/webp",0.75));
+    if(blob) await sb.storage.from(BUCKET).upload(thumbPath(path), blob,
+      {contentType:"image/webp", cacheControl:"31536000", upsert:true});
+  }catch(e){}
+}
 /* Weekly submission lock (25 Dec 2026): new form submission open
    Monday + Tuesday only (IST), one submission per store per week
    (Mon-Sun). Retake link flow is separate and works any day. */
@@ -981,7 +1000,7 @@ function galleryHtml(){
       const first = inMonth.find(p=>p.store_code===s.code);
       const cnt = inMonth.filter(p=>p.store_code===s.code).length;
       return `<a class="card" href="#/store/${encodeURIComponent(s.code)}" style="text-decoration:none">
-        <div class="m-ph"><img src="${esc(photoUrl(first))}" alt="${esc(s.name)}" loading="lazy">
+        <div class="m-ph">${thumbImg(first,s.name)}
         ${justUpdated===s.code?'<span class="m-chip m-chip-warn" style="position:absolute;top:10px;left:10px">Just updated</span>':""}
         <span class="m-count">${ic("image")}${cnt} photos</span></div>
         <div class="m-body"><h4>${esc(s.name)}</h4><div class="m-meta">${esc(s.code)} · ${esc(s.circle)} circle<br>${selWeek?weekLabel(selWeek):monthLabel(selMonth)}</div></div></a>`;
@@ -1010,7 +1029,7 @@ function storeHtml(code){
       // Section order when placeholders exist: approved live + blank pending
       // cards in their section slots; extra (admin upload) photos after.
       if(!pend.length) return list.map((p,i)=>`
-    <figure><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||s.name)}" loading="lazy" onclick="openLb(${i})">
+    <figure>${thumbImg(p,p.caption||s.name,`onclick="openLb(${i})"`)}
     <figcaption>${esc((p.section||p.caption||"").toUpperCase())}</figcaption></figure>`).join("");
       const bySec = {}; list.forEach(p=>{ const k=p.section||p.caption||""; if(PHOTO_SECTIONS.includes(k) && !bySec[k]) bySec[k]=p; });
       const pendBySec = {}; pend.forEach(x=>pendBySec[x.section]=x);
@@ -1018,7 +1037,7 @@ function storeHtml(code){
       let html = PHOTO_SECTIONS.map(sec=>{
         const p = bySec[sec];
         if(p){ used.add(p); return `
-    <figure><img src="${esc(photoUrl(p))}" alt="${esc(sec)}" loading="lazy" onclick="openLb(${list.indexOf(p)})">
+    <figure>${thumbImg(p,sec,`onclick="openLb(${list.indexOf(p)})"`)}
     <figcaption>${esc(sec.toUpperCase())}</figcaption></figure>`; }
         const x = pendBySec[sec];
         if(x) return `
@@ -1027,7 +1046,7 @@ function storeHtml(code){
         return "";
       }).join("");
       html += list.filter(p=>!used.has(p)).map(p=>`
-    <figure><img src="${esc(photoUrl(p))}" alt="${esc(p.caption||s.name)}" loading="lazy" onclick="openLb(${list.indexOf(p)})">
+    <figure>${thumbImg(p,p.caption||s.name,`onclick="openLb(${list.indexOf(p)})"`)}
     <figcaption>${esc((p.section||p.caption||"").toUpperCase())}</figcaption></figure>`).join("");
       return html;
     })()}</div>`
@@ -1546,8 +1565,9 @@ function bindSubmit(){
       for(const sec of PHOTO_SECTIONS){
         const blob = await resizeFormPhoto(subFiles[sec]);
         const path = `submissions/${store.code}/${month}/${submissionId}/${slugify(sec)}.jpg`;
-        const up = await sb.storage.from(BUCKET).upload(path, blob, {contentType:"image/jpeg"});
+        const up = await sb.storage.from(BUCKET).upload(path, blob, {contentType:"image/jpeg",cacheControl:"31536000"});
         if(up.error) throw up.error;
+        await uploadThumb(path, blob);
         rows.push({ store_id:store.id, month, storage_path:path, caption:sec,
           section:sec, submission_id:submissionId, status:"pending",
           uploaded_by:`${name} (${email})` });
@@ -1801,7 +1821,7 @@ function adminSubmissionReviewHtml(id){
       if(!ph) return `<div class="pcard"><div class="pc"><small><b>${esc(sec)}</b><br>Missing</small></div></div>`;
       const d = reviewable ? reviewState.photos[ph.id].decision : ph.status;
       return `<div class="pcard ${d==="retake"?"retake":d==="approve"||d==="approved"?"approvedcard":""}" data-review-photo="${ph.id}">
-        <img src="${esc(photoUrl(ph))}" alt="${esc(sec)}" loading="lazy">
+        ${thumbImg(ph,sec)}
         <div class="pc"><small><b>${esc(sec)}</b> · ${esc(ph.status)}</small>
         ${reviewable?`<div class="revbtns">
           <button data-decision="approve" class="${d==="approve"?"on-approve":""}"
@@ -2365,8 +2385,9 @@ async function bindRetake(token){
       for(const ph of (retakeData.retake_photos||[])){
         const blob=await resizeFormPhoto(retakeFiles[ph.section]);
         const path=`submissions/${retakeData.store_code}/${retakeData.month}/${retakeData.submission_id}/retake-${Date.now()}-${slugify(ph.section)}.jpg`;
-        const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg"});
+        const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"});
         if(up.error) throw up.error;
+        await uploadThumb(path, blob);
         updates.push({photo_id:ph.id, storage_path:path});
         prog.value++;
       }
@@ -2898,7 +2919,7 @@ function adminPhotosHtml(){
     ${shown.length ? `<div class="pgrid">${shown.map(p=>`
       <div class="pcard ${adminPhotoSelected.has(p.id)?"selected":""}">
         <label class="selbox" title="Select for bulk delete"><input type="checkbox" class="apSel" data-id="${p.id}" ${adminPhotoSelected.has(p.id)?"checked":""}></label>
-        <img src="${esc(photoUrl(p))}" alt="${esc(p.caption||"")}" loading="lazy">
+        ${thumbImg(p,p.caption||"")}
         <div class="pc"><small><b>${esc(storeName(p.store_code))}</b> · ${monthLabel(p.month)}</small>
         <input type="text" id="cap-${p.id}" value="${esc(p.caption||"")}" placeholder="Caption">
         <div class="rowbtns">
