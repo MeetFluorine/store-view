@@ -1342,8 +1342,9 @@ function bindUpload(){
       for(const p of pendingFiles){
         const safe=p.file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
         const path=`${store.code}/${month}/${Date.now()}-${safe}`;
-        const up=await sb.storage.from(BUCKET).upload(path,p.file,{contentType:p.file.type});
+        const up=await sb.storage.from(BUCKET).upload(path,p.file,{contentType:p.file.type,cacheControl:"31536000"});
         if(up.error) throw up.error;
+        await uploadThumb(path,p.file);
         const ins=await sb.from("photos").insert({store_id:store.id,month,storage_path:path,caption:p.caption||null,uploaded_by:user.email,status:"approved"});
         if(ins.error) throw ins.error;
         prog.value++;
@@ -1872,7 +1873,7 @@ async function submitReview(id){
       const oldPhotos = photos.filter(p=>p.submission_id===old.id &&
         approvedSections.includes(p.section||p.caption));
       const paths = oldPhotos.map(p=>p.storage_path).filter(Boolean);
-      if(paths.length) await sb.storage.from(BUCKET).remove(paths);
+      if(paths.length) await sb.storage.from(BUCKET).remove([...paths,...paths.map(thumbPath)]);
       for(const op of oldPhotos) await sb.from("photos").delete().eq("id", op.id);
     }
     const checklist = (sub.checklist||[]).map(x=>{
@@ -1918,7 +1919,7 @@ async function removeSubmissionPhotos(sub){
   const mine = photos.filter(p=>p.submission_id===sub.id);
   const paths = mine.map(p=>p.storage_path).filter(Boolean);
   for(let i=0;i<paths.length;i+=100){
-    const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+    const {error} = await sb.storage.from(BUCKET).remove([...paths.slice(i,i+100),...paths.slice(i,i+100).map(thumbPath)]);
     if(error) throw error;
   }
   if(mine.length){
@@ -1962,7 +1963,7 @@ async function approveSubmission(id){
       const oldPhotos = photos.filter(ph=>ph.submission_id===old.id &&
         secs.includes(ph.section||ph.caption));
       const paths = oldPhotos.map(ph=>ph.storage_path).filter(Boolean);
-      if(paths.length) await sb.storage.from(BUCKET).remove(paths);
+      if(paths.length) await sb.storage.from(BUCKET).remove([...paths,...paths.map(thumbPath)]);
       for(const op of oldPhotos) await sb.from("photos").delete().eq("id", op.id);
       if(done) await sb.from("submissions")
         .update({status:"rejected", reviewed_at:new Date().toISOString()}).eq("id", old.id);
@@ -2000,7 +2001,7 @@ async function rejectSubmission(id){
   try{
     const paths = pend.map(ph=>ph.storage_path).filter(Boolean);
     for(let i=0;i<paths.length;i+=100){
-      const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+      const {error} = await sb.storage.from(BUCKET).remove([...paths.slice(i,i+100),...paths.slice(i,i+100).map(thumbPath)]);
       if(error) throw error;
     }
     if(pend.length){
@@ -2789,7 +2790,7 @@ async function deleteStore(id){
   try{
     const paths = mine.map(p=>p.storage_path).filter(Boolean);
     for(let i=0;i<paths.length;i+=100){
-      const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+      const {error} = await sb.storage.from(BUCKET).remove([...paths.slice(i,i+100),...paths.slice(i,i+100).map(thumbPath)]);
       if(error) throw error;
     }
     let r = await sb.from("photos").delete().eq("store_id", id);
@@ -2980,7 +2981,7 @@ async function adminDeletePhoto(id){
   if(!ok) return;
   try{
     if(p.storage_path){
-      const {error} = await sb.storage.from(BUCKET).remove([p.storage_path]);
+      const {error} = await sb.storage.from(BUCKET).remove([p.storage_path,thumbPath(p.storage_path)]);
       if(error) throw error;
     }
     const {error} = await sb.from("photos").delete().eq("id", id);
@@ -2999,7 +3000,7 @@ async function bulkDeleteSet(mine, label){
     toast(`Deleting ${mine.length} photo(s)…`);
     const paths = mine.map(p=>p.storage_path).filter(Boolean);
     for(let i=0;i<paths.length;i+=100){
-      const {error} = await sb.storage.from(BUCKET).remove(paths.slice(i,i+100));
+      const {error} = await sb.storage.from(BUCKET).remove([...paths.slice(i,i+100),...paths.slice(i,i+100).map(thumbPath)]);
       if(error) throw error;
     }
     for(let i=0;i<mine.length;i+=100){
