@@ -860,6 +860,20 @@ html[data-theme=dark] .m-fchip.m-on{background:var(--purple);border-color:var(--
   .m-kpi2 b{font-size:19px}
 }
 @media(max-width:560px){.m-ch-grid{grid-template-columns:1fr;gap:12px}.m-ch-card{padding:12px 14px}}
+/* ===== Dashboard cleanup 27 Dec 2026: compact, full-width admin ===== */
+@media(min-width:821px){.m-main{margin:0 0 0 212px;max-width:none;width:auto;padding:86px 18px 28px}}
+.m-main .m-panel,.m-main .apanel{padding:14px 16px;margin-bottom:13px}
+.m-main .m-panel h3,.m-main .apanel h3{font-size:15.5px}
+.m-main .m-kpis5{gap:12px;margin-bottom:13px}
+.m-main .m-dash-cols{gap:13px;margin-bottom:13px}
+.m-main .tbl th{padding:7px 8px;font-size:12.5px}
+.m-main .tbl td{padding:7px 8px}
+.m-main .dashcards{gap:10px;margin:12px 0}
+.m-main .dashcard{padding:12px;border-radius:12px}
+.m-main .dashcard b{font-size:24px}
+.m-main .formrow{gap:10px}
+.m-main .sub{margin:4px 0 10px}
+@media(max-width:820px){.m-main{padding:78px 14px 104px}}
 
 </style></head><body>
 <header>
@@ -2338,6 +2352,7 @@ function adminShell(active, content){
   return `<div class="m-admin-head">${logoRowM(role+" Dashboard")}<div class="m-spacer"></div>${refreshBtn("m-head-pill")}<button type="button" class="m-head-icon" onclick="toggleTheme()" title="Dark / light mode">${ic(document.documentElement.dataset.theme==="dark"?"sun":"moon")}</button><button type="button" class="m-head-pill" onclick="logout()">${ic("user")}<span>Logout</span></button></div><div class="m-shell"><aside class="m-side">
     ${item("#/admin","grid","Dashboard","dash")}
     ${item("#/admin/submissions","checkCircle","Review Queue","submissions",pendingSubmissions().length)}
+    ${item("#/admin/reports","chart","Reports","reports")}
     <a href="#/" class="m-nav-btn">${ic("image")}Gallery</a>
     ${admin?item("#/admin/users","users","Users & Requests","users",pendingRegistrations().length):""}
     ${admin?item("#/upload","upload","Upload Photos","upload"):""}
@@ -2364,6 +2379,7 @@ function adminShell(active, content){
     <a class="m-more-item" href="#/admin/circles" onclick="toggleMoreMenu(false)">${ic("cal")}Circles</a>
     <a class="m-more-item" href="#/admin/photos" onclick="toggleMoreMenu(false)">${ic("image")}Photos / Delete</a>
     <a class="m-more-item" href="#/admin/users" onclick="toggleMoreMenu(false)">${ic("users")}Users (CH / AM)${pendingRegistrations().length?`<span class="m-badge">${pendingRegistrations().length}</span>`:""}</a>`:""}
+    <a class="m-more-item" href="#/admin/reports" onclick="toggleMoreMenu(false)">${ic("chart")}Reports</a>
     <a class="m-more-item" href="#/admin/password" onclick="toggleMoreMenu(false)">${ic("gear")}Settings</a>
     <a class="m-more-item" href="#/admin/password" onclick="toggleMoreMenu(false)">${ic("lock")}Change Password</a>
     <a class="m-more-item" href="#/" onclick="toggleMoreMenu(false)">${ic("eye")}View Gallery</a>
@@ -2529,7 +2545,7 @@ function adminPasswordHtml(){
   </select>
   <div class="msg" id="unlockMsg"></div>
   <p style="margin-top:16px"><button class="btn gold" id="unlockBtn">Unlock for this week</button></p></div>` : "";
-  return adminShell("password", `${unlockPanel}<div class="apanel"><h3>🔑 Change Password</h3>
+  return adminShell("password", `${unlockPanel}${submitLinkPanelHtml()}${isAdmin()?storagePanelHtml():""}${quickActionsPanelHtml()}<div class="apanel"><h3>🔑 Change Password</h3>
   <p class="sub">Set your new password (minimum 8 characters).</p>
   <label>New password</label><input type="password" id="cpPass" autocomplete="new-password">
   <label>Confirm new password</label><input type="password" id="cpPass2" autocomplete="new-password">
@@ -2853,7 +2869,7 @@ function submissionDashHtml(){
   const weeks=weeksList();
   if(!dashWeek || !weeks.includes(dashWeek)) dashWeek=weeks.includes(thisWeekMonday())?thisWeekMonday():weeks[0];
   const circles=["All",...new Set(scopedStores().map(s=>s.circle))].sort((a,b)=>a==="All"?-1:b==="All"?1:a.localeCompare(b));
-  return `<div class="apanel"><h3>📊 Submission Dashboard</h3>
+  return `<div class="apanel"><h3>📊 Submission Report</h3>
   <p class="sub">How many stores submitted, how much is pending, and what is Not Available where — week-wise report with downloads.</p>
   <div class="formrow">
     <div><label>Week</label><select id="dashWeekSel">${weeks.map(w=>`<option value="${w}" ${w===dashWeek?"selected":""}>${weekLabel(w)}</option>`).join("")}</select></div>
@@ -2947,6 +2963,31 @@ function circleHeadCardsHtml(wk, scoped){
   return `<div class="m-panel"><div class="m-p-head">${ic("users")}<h3>Circle Head Performance</h3></div><p class="m-p-sub">${note} · ${weekLabel(wk)}</p>
     <div class="m-ch-grid">${cards}</div></div>`;
 }
+function quickActionsPanelHtml(){
+  return `<div class="apanel"><h3>Quick actions</h3><p class="sub">Common admin work, one tap away.</p>
+    <p class="rowbtns">${isAdmin()?`<a class="btn gold" href="#/upload">＋ Upload Photos</a>
+      <a class="btn plain" href="#/admin/stores">＋ Add Store</a>
+      <a class="btn plain" href="#/admin/circles">＋ Add Circle</a>
+      <a class="btn plain" href="#/admin/photos">🗑 Delete Photos</a>
+      <a class="btn plain" href="#/admin/users">👥 Users (CH / AM)</a>`
+      :`<a class="btn gold" href="#/admin/submissions">📥 Pending Submissions</a>`}</p></div>`;
+}
+function recentUploadsPanelHtml(){
+  const codes = new Set(scopedStores().map(x=>x.code));
+  const rows = [...photos].filter(x=>x.created_at && codes.has(x.store_code))
+    .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,15);
+  const storeName = code => stores.find(x=>x.code===code)?.name || code || "";
+  return `<div class="apanel"><h3>Recent uploads</h3>
+  ${rows.length?`<div style="overflow-x:auto"><table class="tbl">
+    <tr><th>Store</th><th>Week</th><th>Caption</th><th>Uploaded</th></tr>
+    ${rows.map(x=>`<tr><td><b>${esc(storeName(x.store_code))}</b><br><small>${esc(x.store_code||"")}</small></td>
+      <td>${monthLabel(x.month)}</td><td>${esc(x.caption||"—")}</td>
+      <td>${esc(String(x.created_at).slice(0,10))}${x.uploaded_by?`<br><small>${esc(x.uploaded_by)}</small>`:""}</td></tr>`).join("")}
+  </table></div>`:`<p class="sub">No photos uploaded yet.</p>`}</div>`;
+}
+function adminReportsHtml(){
+  return adminShell("reports", `${submissionDashHtml()}${recentUploadsPanelHtml()}`);
+}
 function adminDashHtml(){
   const codes0 = new Set(scopedStores().map(x=>x.code));
   const recentAct = [...photos].filter(p=>p.created_at && codes0.has(p.store_code))
@@ -2990,16 +3031,6 @@ function adminDashHtml(){
     ${recentAct.map(p=>`<tr><td><b>${esc(storeName(p.store_code))}</b></td><td>${monthLabel(p.month)}</td><td>${esc(p.caption||"—")}</td><td>${esc(String(p.created_at).slice(0,10))}</td><td>${p.status==="pending"?'<span class="m-chip m-chip-warn">Pending</span>':p.status==="retake"?'<span class="m-chip m-chip-err">Retake</span>':'<span class="m-chip m-chip-ok">Submitted</span>'}</td></tr>`).join("")}</table></div>`
   :`<p class="m-p-sub" style="margin:0">No photos uploaded yet.</p>`}
   </div></div>
-  ${submissionDashHtml()}
-  ${submitLinkPanelHtml()}
-  ${isAdmin()?storagePanelHtml():""}
-  <div class="apanel"><h3>Quick actions</h3><p class="sub">Common admin work, one tap away.</p>
-    <p class="rowbtns">${isAdmin()?`<a class="btn gold" href="#/upload">＋ Upload Photos</a>
-      <a class="btn plain" href="#/admin/stores">＋ Add Store</a>
-      <a class="btn plain" href="#/admin/circles">＋ Add Circle</a>
-      <a class="btn plain" href="#/admin/photos">🗑 Delete Photos</a>
-      <a class="btn plain" href="#/admin/users">👥 Users (CH / AM)</a>`
-      :`<a class="btn gold" href="#/admin/submissions">📥 Pending Submissions</a>`}</p></div>
 `);
 }
 
@@ -3354,7 +3385,8 @@ function render(scroll=true){
     else if(h==="#/admin/stores"){ app.innerHTML=adminStoresHtml(); bindAdminStores(); }
     else if(h==="#/admin/circles"){ app.innerHTML=adminCirclesHtml(); bindAdminCircles(); }
     else if(h==="#/admin/photos"){ app.innerHTML=adminPhotosHtml(); bindAdminPhotos(); }
-    else { app.innerHTML=adminDashHtml(); bindSubmissionDash(); }
+    else if(h==="#/admin/reports"){ app.innerHTML=adminReportsHtml(); bindSubmissionDash(); }
+    else { app.innerHTML=adminDashHtml(); }
   }
   else { app.innerHTML=galleryHtml(); bindGallery(); }
   if(scroll) window.scrollTo(0,0);
