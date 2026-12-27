@@ -659,6 +659,24 @@ header h1{font-size:30px}
  .m-main{padding-bottom:118px}.m-pub-body{padding-bottom:40px}}
 .m-pub-head .m-refresh{color:#fff;border-color:rgba(255,255,255,.4)}
 .m-weekbar{position:sticky;top:10px;z-index:15;box-shadow:0 6px 18px rgba(27,35,80,.08)}
+/* Header centred + compact CH cards (27 Dec feedback) */
+.m-pub-head{text-align:center;padding:28px 24px 24px}
+.m-pub-head .m-pub-top{justify-content:center}
+.m-pub-head h1{margin:14px 0 6px}
+.m-pub-head>p{margin:0 auto;max-width:640px}
+.m-pub-head .m-w-stats{justify-content:center}
+.m-ch-grid{grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:1200px){.m-ch-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.m-ch-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.m-ch-grid{grid-template-columns:1fr}}
+.m-ch-card{padding:12px 14px;border-radius:14px}
+.m-ch-card h4{font-size:14px}
+.m-ch-card .m-ch-sub{font-size:11px;margin:1px 0 8px}
+.m-ch-nums{gap:6px 4px;margin-bottom:8px}
+.m-ch-nums b{font-size:15px}
+.m-ch-nums span{font-size:9.5px}
+.m-ch-prog{height:7px}
+.m-ch-foot{margin-top:6px;font-size:11px}
 </style></head><body>
 <header>
   <div class="topbar" id="topbar"></div>
