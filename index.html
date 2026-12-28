@@ -1725,7 +1725,7 @@ function submitHtml(){
   <input type="text" id="sfStore" placeholder="Type store name or code…">
   <div id="sfStoreInfo" class="sub" style="margin-top:8px"></div>
   <div class="formrow">
-    <div><label>Month</label><input type="month" id="sfMonth" value="${new Date().toISOString().slice(0,7)}"></div>
+    <div><label>Month</label><input type="month" id="sfMonth" value="${istParts().date.slice(0,7)}" readonly></div>
     <div><label>Your name</label><input type="text" id="sfName" placeholder="Submitted by"></div>
     <div><label>Official email ID</label><input type="email" id="sfEmail" placeholder="name@shadowfax.in" autocomplete="email"></div>
   </div>
@@ -1782,8 +1782,8 @@ function bindSubmit(){
     }catch(e){}
     if(weekLock.storeCode!==s.code) return;
     weekLock = { storeCode:s.code, submittedOn, checking:false, unlocked };
-    if(unlocked) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔓 Unlocked by admin for this week</b> — you can submit once, even outside Monday–Tuesday.`;
-    else if(submittedOn) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔒 Already submitted this week</b> on ${esc(submittedOn)}. One submission per store per week — next submission opens on Monday. Retake link (if mailed) works any day.`;
+    if(submittedOn) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔒 Already submitted this week</b> on ${esc(submittedOn)}. One submission per store per week — next submission opens on Monday. Retake link (if mailed) works any day.`;
+    else if(unlocked) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔓 Unlocked by admin for this week</b> — you can submit once, even outside Monday–Tuesday.`;
     else if(!submitWindowOpen()) info.innerHTML = `${esc(s.name)} · ${esc(s.circle)} circle<br><b>🔒 Submission opens on Monday.</b> This store is not unlocked for this week — please ask your admin if an exception is needed.`;
     refresh();
   };
@@ -1827,7 +1827,7 @@ function bindSubmit(){
       (phDone<PHOTO_SECTIONS.length ? " — all sections are mandatory." : " — all done ✓");
     $("#sfProg").style.width = (phDone/PHOTO_SECTIONS.length*100)+"%";
     const store = stores.find(x=>x.code===storeIn.value.trim());
-    const ok = store && !weekLock.checking && (weekLock.unlocked || (submitWindowOpen() && !weekLock.submittedOn)) && $("#sfMonth").value && $("#sfName").value.trim() &&
+    const ok = store && !weekLock.checking && !weekLock.submittedOn && (weekLock.unlocked || submitWindowOpen()) && $("#sfMonth").value && $("#sfName").value.trim() &&
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("#sfEmail").value.trim()) &&
       chkDone===chkTotal && phDone===PHOTO_SECTIONS.length;
     $("#sfSubmit").disabled = !ok;
@@ -1927,21 +1927,31 @@ function checklistViewHtml(code){
 
 /* ================= Admin: Pending Submissions ================= */
 function submissionFlags(sub){
+  // Week-keyed (28 Dec 2026 fix): badges were month-keyed, so a new
+  // week's submission was flagged against last week's same-month
+  // submission. Duplicate/replace only counts within the SAME week.
   const flags = [];
+  const wk = submissionWeek(sub);
   if(submissions.some(x=>x.id!==sub.id && x.store_code===sub.store_code &&
-      x.month===sub.month && x.status==="pending"))
+      submissionWeek(x)===wk && x.status==="pending"))
     flags.push("Duplicate pending");
   if(submissions.some(x=>x.id!==sub.id && x.store_code===sub.store_code &&
-      x.month===sub.month && x.status==="approved"))
+      submissionWeek(x)===wk && x.status==="approved"))
     flags.push("Will replace approved");
   return flags;
 }
+let pendingWeekFilter = null; // null = current week (default)
 function adminSubmissionsHtml(){
-  const pending = pendingSubmissions();
+  const allPending = pendingSubmissions();
+  const curWk = thisWeekMonday();
+  if(pendingWeekFilter===null) pendingWeekFilter = curWk;
+  const pendingWeeks = [...new Set([curWk, ...allPending.map(x=>submissionWeek(x))])].sort().reverse();
+  const pending = pendingWeekFilter==="all" ? allPending
+    : allPending.filter(x=>submissionWeek(x)===pendingWeekFilter);
   const reviewed = submissions.filter(x=>x.status!=="pending" && x.status!=="retake_pending").slice(0,10);
   const row = x=>{ const st = stores.find(s=>s.code===x.store_code);
     return `<tr><td><b>${esc(st?.name||x.store_code||"")}</b><br><small>${esc(x.store_code||"")} · ${esc(st?.circle||"")}</small></td>
-    <td>${monthLabel(x.month)}</td>
+    <td>${monthLabel(x.month)}<br><small>${weekLabel(submissionWeek(x))}</small></td>
     <td>${esc(x.submitted_by)}<br><small>${esc(contactOf(x))}</small></td>
     <td>${esc(String(x.created_at||"").slice(0,10))}</td>
     <td>${(x.status==="pending"||x.status==="retake_pending")
@@ -1953,12 +1963,19 @@ function adminSubmissionsHtml(){
     ${submissionAllApproved(x)?`<button class="btn sm gold" onclick="markSubmissionApproved('${x.id}')">✓ Mark Approved</button>`:""}</td></tr>`; };
   return adminShell("submissions", `
   ${submitLinkPanelHtml()}
-  <div class="apanel"><h3>📥 Pending Submissions (${pending.length})</h3>
+  <div class="apanel"><h3>📥 Pending Submissions (${pending.length}${pendingWeekFilter!=="all" ? " of "+allPending.length+" total" : ""})</h3>
     <p class="sub">Approve correct photos to make them live; mark wrong ones Retake with a remark — store user gets a retake link on official email for only those sections.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0">
+      <label for="pendingWeekSel" style="font-weight:700">Week</label>
+      <select id="pendingWeekSel" style="max-width:100%;min-height:38px">
+        <option value="all" ${pendingWeekFilter==="all"?"selected":""}>All weeks (${allPending.length})</option>
+        ${pendingWeeks.map(w=>`<option value="${w}" ${pendingWeekFilter===w?"selected":""}>${weekLabel(w)}${w===curWk?" (current)":""} (${allPending.filter(x=>submissionWeek(x)===w).length})</option>`).join("")}
+      </select>
+    </div>
     ${pending.length ? `<div style="overflow-x:auto"><table class="tbl">
-      <tr><th>Store</th><th>Month</th><th>Submitted by</th><th>Date</th><th>Flags</th><th></th></tr>
+      <tr><th>Store</th><th>Month / Week</th><th>Submitted by</th><th>Date</th><th>Flags</th><th></th></tr>
       ${pending.map(row).join("")}</table></div>`
-    : `<p class="sub">No pending submissions. New form submissions will appear here.</p>`}
+    : `<p class="sub">No pending submissions for ${pendingWeekFilter==="all"?"any week":weekLabel(pendingWeekFilter)}. ${allPending.length?"Use the week filter above to see other weeks.":"New form submissions will appear here."}</p>`}
   </div>
   ${reviewed.length ? `<div class="apanel"><h3>Recently reviewed</h3>
     <div style="overflow-x:auto"><table class="tbl">
@@ -3380,7 +3397,8 @@ function render(scroll=true){
       location.hash="#/admin"; return; }
     if(h==="#/admin/users"){ app.innerHTML=adminUsersHtml(); bindAdminUsers(); }
     else if(h==="#/admin/password"){ app.innerHTML=adminPasswordHtml(); bindAdminPassword(); }
-    else if(h==="#/admin/submissions"){ app.innerHTML=adminSubmissionsHtml(); }
+    else if(h==="#/admin/submissions"){ app.innerHTML=adminSubmissionsHtml();
+      const pw=$("#pendingWeekSel"); if(pw) pw.onchange=()=>{ pendingWeekFilter=pw.value; render(false); }; }
     else if(h.startsWith("#/admin/submissions/")){ app.innerHTML=adminSubmissionReviewHtml(decodeURIComponent(h.slice(20))); }
     else if(h==="#/admin/stores"){ app.innerHTML=adminStoresHtml(); bindAdminStores(); }
     else if(h==="#/admin/circles"){ app.innerHTML=adminCirclesHtml(); bindAdminCircles(); }
